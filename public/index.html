@@ -1012,7 +1012,8 @@ const meta=m=>S.metas?.[m]||S.metaPad||{loja:0,pess:{}};
 const pctMeta=(m,uid,fat)=>{const g=meta(m).pess?.[uid];return g?fat/g*100:null};
 let AC=null;
 const audioOn=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume?.()}catch(e){}};
-function plim(){if(S.tvSom===false||!AC)return;try{const t=AC.currentTime;[[1318.5,0,.3],[1975.5,.13,.28],[2637,.13,.08]].forEach(([f,dt,v])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+dt);g.gain.linearRampToValueAtTime(v,t+dt+.008);g.gain.exponentialRampToValueAtTime(.0005,t+dt+1.3);o.connect(g).connect(AC.destination);o.start(t+dt);o.stop(t+dt+1.4)})}catch(e){}}
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,audioOn,{passive:true}));
+function plim(){audioOn();if(!AC)return;try{const t=AC.currentTime;[[1318.5,0,.3],[1975.5,.13,.28],[2637,.13,.08]].forEach(([f,dt,v])=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+dt);g.gain.linearRampToValueAtTime(v,t+dt+.008);g.gain.exponentialRampToValueAtTime(.0005,t+dt+1.3);o.connect(g).connect(AC.destination);o.start(t+dt);o.stop(t+dt+1.4)})}catch(e){}}
 function confetti(){
  const c=$('#cf'),x=c.getContext&&c.getContext('2d');if(!x)return;const W=c.width=innerWidth,HH=c.height=innerHeight,red=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const C=['#d6127e','#bfe3ee','#f5c542','#ffffff','#e8955a','#7bd389','#ff7ac0'];
@@ -1063,7 +1064,7 @@ function tvRender(){
  const when=s=>{const t=evTs(s);return s.data===TODAY?`hoje às ${t?t.slice(11,16):''}`:s.data===d(-1)?'ontem':fd(s.data)};
  const ring=(u,sz)=>`<div class="ring">${avatar(u,sz)}</div>`,logo=`<img src="${docOk(S.loja.tvLogo)?S.loja.tvLogo:LOGO}" alt="${esc(S.loja.tvMarca||'Vaapty')}">`;
  $('#tvIn').innerHTML=`<header class="tvh"><div class="vlogo">${logo}</div><div><h1>Ranking de vendas · <em>${mName(m)}</em></h1><p class="sub2">${esc(S.loja.nome)} · ${cur?'mês em andamento':'mês encerrado'}</p></div>
-  <div class="ctl"><button class="btn sm" data-a="tvSom">${S.tvSom===false?'Som desligado':'Som ligado'}</button><button class="btn sm" data-a="tvTeste">Testar comemoração</button><button class="btn sm" data-a="tvSair">Sair</button></div>
+  <div class="ctl"><button class="btn sm" data-a="tvTeste">Testar comemoração</button><button class="btn sm" data-a="tvSair">Sair</button></div>
   <div class="tvclk">${IC.cal}<span class="clock" id="tvClock"></span><span class="onl"><i></i>Sistema online</span></div></header>
  <div class="tvb">
   <section class="tvc"><div class="tch">${IC.chart}<h2>Meta da loja</h2></div><div class="mtop"><div class="big">${Math.floor(pct)}%<small>da meta da loja</small></div><div class="carw">${docOk(S.loja.tvCar)?`<img src="${S.loja.tvCar}" alt="">`:tvCarSvg}</div></div>
