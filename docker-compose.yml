@@ -14,7 +14,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
-    command: caddy reverse-proxy --from ${SITE_ADDRESS:-:80} --to app:3000
+    command: caddy reverse-proxy --from ${SITE_ADDRESS:-179-198-121-77.sslip.io} --to app:3000
     volumes:
       - caddy-data:/data
       - caddy-config:/config
