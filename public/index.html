@@ -329,6 +329,25 @@ input,select,textarea{background:#0a0f1c;border-color:#263142}
 @media(max-width:1000px){.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{height:auto;position:static;border-right:0;border-bottom:1px solid #1f2937}.ng{display:none}.kpis.k5{grid-template-columns:repeat(2,minmax(0,1fr))}.page{padding:16px}.topbar{padding:0 16px}}
 @media(max-width:520px){.kpis.k4,.kpis.k5{grid-template-columns:minmax(0,1fr)}}
+/* TV v2 */
+.tv{font-family:Inter,system-ui,sans-serif}.tv .clock,.tv h1,.tv h2,.tv b{font-family:Inter,system-ui,sans-serif}
+.mtop{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:.5em;min-height:clamp(110px,12vw,250px)}
+.mtop .carw{position:static;width:auto;flex:1;min-width:0;max-width:62%;align-self:flex-start;filter:drop-shadow(0 14px 22px #000a)}.mtop .carw img,.mtop .carw svg{width:100%;max-height:clamp(100px,12vw,280px);object-fit:contain;object-position:right top}
+.mtop .big{margin:0;font-size:clamp(56px,5.6vw,150px);font-style:normal;font-weight:800;line-height:.95;flex:none}.mtop .big small{display:block;margin:.35em 0 0;font-size:.2em;color:#b79cff;font-weight:600}
+.dbar{gap:3px;height:clamp(80px,8vw,190px);padding-top:2.2em}.dbar i{width:100%}.dbar .fut i{background:#ffffff14}.dbar small{bottom:-1.5em}
+.tvq{font-size:clamp(20px,1.7vw,40px);font-weight:800;color:#fff;margin:.4em 0 .2em;text-align:center}
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(clamp(120px,11vw,240px),1fr));gap:1em;margin:auto 0;align-items:start}
+.tm{display:flex;flex-direction:column;align-items:center;gap:.5em;text-align:center;background:#ffffff07;border:1px solid #8b5cf62a;border-radius:18px;padding:1.2em .8em}.tm b{font-size:1.3em;color:#fff}.tm .pbar{max-width:100%}
+.feed li.emp{grid-template-columns:1fr;padding:1em 1.2em}.feed li.emp span{display:block;margin-top:.3em}
+.tch.hoje{margin-top:.6em;padding-top:.9em;border-top:1px solid #ffffff12}
+.hj{display:grid;gap:.8em}.hjn{display:flex;align-items:center;gap:.7em}.hjn b{font-size:clamp(36px,3.2vw,80px);color:#fff;line-height:1}.hjn span{color:#c9c3ec;font-size:.95em;line-height:1.3}
+.gbar.sm{height:clamp(12px,1vw,22px)}.gbar.sm i{border-radius:99px}
+.agl{list-style:none;margin:0;padding:0;display:grid;gap:.5em}.agl li{display:grid;grid-template-columns:auto 1fr auto;gap:.7em;align-items:center;background:#ffffff07;border-radius:12px;padding:.45em .8em}.agl b{color:#fff}.agl span{color:#c9c3ec;font-size:.9em}
+.hjs{display:grid;grid-template-columns:repeat(3,1fr);gap:.6em}.hjs div{background:#ffffff07;border:1px solid #8b5cf62a;border-radius:12px;padding:.6em .8em;display:grid}.hjs b{font-size:1.6em;color:#fff}.hjs span{font-size:.82em;color:#c9c3ec}
+.stats>div{padding:.7em .9em}.stats b{font-size:1.2em}
+.celc span.av{display:grid;color:#fff;font-size:inherit}.celc .av{font-size:clamp(32px,3.6vw,80px)!important}
+.dbar .tl .tip{left:0;transform:none}.dbar .tr2 .tip{left:auto;right:0;transform:none}
+.team{margin:1.4em 0 auto}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="app">
@@ -976,7 +995,7 @@ function tvRender(){
  const maior=vs.reduce((a,s)=>!a||s.valor>a.valor?s:a,null),maisN=[...L].sort((a,b)=>b.n-a.n)[0];
  const badges=r=>{const b=[],p=pctMeta(m,r.id,r.fat);if(p!=null&&p>=100)b.push('★ Meta batida');if(maior&&maior.vend===r.id)b.push('♛ Maior venda do mês');if(maisN&&maisN.n>0&&maisN.id===r.id&&top[0]?.id!==r.id)b.push('Mais vendas');return b.length?`<div>${b.map(x=>`<span class="bdg">${x}</span>`).join('')}</div>`:''};
  const prog=r=>{const p=pctMeta(m,r.id,r.fat),g=mt.pess?.[r.id];if(p==null)return '<span class="tvm">sem meta pessoal</span>';return `<div class="pbar ${p>=100?'ok':''}"><i style="width:${Math.min(100,p).toFixed(1)}%"></i></div><span class="tvm">${p>=100?`${Math.round(p)}% da meta pessoal`:`${Math.floor(p)}% da meta · faltam ${showV?brl(g-r.fat):Math.ceil(100-p)+'%'}`}</span>`};
- const endD=cur?+TODAY.slice(8):last,startD=Math.max(1,endD-10),days=[];for(let i=startD;i<=endD;i++){const dd=m+'-'+p2(i);days.push([dd,i,sum(vs.filter(s=>s.data===dd),'valor')])}const dmx=Math.max(1,...days.map(x=>x[2])),mxD=days.reduce((a,x)=>x[2]>a[2]?x:a,days[0]);
+ const endD=cur?+TODAY.slice(8):last,startD=1,days=[];for(let i=startD;i<=last;i++){const dd=m+'-'+p2(i);days.push([dd,i,sum(vs.filter(s=>s.data===dd),'valor')])}const dmx=Math.max(1,...days.map(x=>x[2])),mxD=days.reduce((a,x)=>x[2]>a[2]?x:a,days[0]);
  const evTs=s=>S.hist.find(e=>e.sid===s.id&&e.step==='venda')?.ts;
  const feed=[...S.vendas].filter(s=>s.data<=TODAY).sort((a,b)=>(evTs(b)||b.data)>(evTs(a)||a.data)?1:-1).slice(0,6),FC=['#a855f7','#f59e0b','#3b82f6','#f97316','#8b5cf6','#22d3ee'];
  const when=s=>{const t=evTs(s);return s.data===TODAY?`hoje às ${t?t.slice(11,16):''}`:s.data===d(-1)?'ontem':fd(s.data)};
@@ -985,16 +1004,20 @@ function tvRender(){
   <div class="ctl"><button class="btn sm" data-a="tvSom">${S.tvSom===false?'Som desligado':'Som ligado'}</button><button class="btn sm" data-a="tvTeste">Testar comemoração</button><button class="btn sm" data-a="tvSair">Sair</button></div>
   <div class="tvclk">${IC.cal}<span class="clock" id="tvClock"></span><span class="onl"><i></i>Sistema online</span></div></header>
  <div class="tvb">
-  <section class="tvc"><div class="tch">${IC.chart}<h2>Meta da loja</h2></div><div class="carw">${docOk(S.loja.tvCar)?`<img src="${S.loja.tvCar}" alt="">`:tvCarSvg}</div>
-   <div class="big">${Math.floor(pct)}%<small>da meta</small></div>
+  <section class="tvc"><div class="tch">${IC.chart}<h2>Meta da loja</h2></div><div class="mtop"><div class="big">${Math.floor(pct)}%<small>da meta da loja</small></div><div class="carw">${docOk(S.loja.tvCar)?`<img src="${S.loja.tvCar}" alt="">`:tvCarSvg}</div></div>
    <div class="gbar"><i style="width:${Math.min(100,pct).toFixed(1)}%"></i><div class="flag"></div></div>
    <div class="stats"><div>${IC.cash}<span>Vendido no mês</span><b>${brl(fat)}</b>${tr(fat,fp)}</div><div>${IC.target}<span>Meta</span><b>${brl(mt.loja)}</b></div><div>${IC.warn}<span>${falta?'Falta':'Passamos da meta em'}</span><b>${brl(falta||fat-mt.loja)}</b>${cur&&falta?`<span class="tvm">${brl(falta/Math.max(1,dRest))}/dia · ${pl(dRest,'dia','dias')}</span>`:''}</div><div>${IC.cal}<span>Vendas no mês</span><b>${vs.length}</b>${tr(vs.length,pv.length)}</div></div>
    <div class="tch" style="margin-top:.4em">${IC.cart}<h2 style="color:#fff">Vendas por dia</h2></div>
-   <div class="dbar">${days.map(([dd,n,v])=>`<div class="${dd===mxD[0]&&v>0?'mx':''}">${dd===mxD[0]&&v>0?`<span class="tip">${showV?'R$ '+Math.round(v/1000).toLocaleString('pt-BR')+' mil':pl(vs.filter(s=>s.data===dd).length,'venda','vendas')}<span>${fd(dd).slice(0,5)}</span></span>`:''}<i style="height:${Math.max(3,v/dmx*100)}%"></i><small>${n}</small></div>`).join('')}</div></section>
+   <div class="dbar">${days.map(([dd,n,v])=>`<div class="${dd===mxD[0]&&v>0?'mx':''} ${n>endD?'fut':''} ${n<=3?'tl':n>=last-2?'tr2':''}">${dd===mxD[0]&&v>0?`<span class="tip">${showV?'R$ '+Math.round(v/1000).toLocaleString('pt-BR')+' mil':pl(vs.filter(s=>s.data===dd).length,'venda','vendas')}<span>${fd(dd).slice(0,5)}</span></span>`:''}<i style="height:${n>endD?3:Math.max(3,v/dmx*100)}%"></i><small>${n===1||n%5===0?n:''}</small></div>`).join('')}</div></section>
   <section class="tvc"><div class="tch">${IC.trophy}<h2>Quem está na frente</h2><button class="lnk" data-a="tvBonus">Ver ranking →</button></div>
-   ${top.length?`<div class="tpod">${top.map((r,i)=>`<div class="tp r${i+1}">${i===0?crown:''}${ring(U(r.id),Math.round(W*(i?.068:.088)))}<b class="nm">${esc(U(r.id).nome)}</b><span class="tvm">${pl(r.n,'venda','vendas')}</span>${badges(r)}${prog(r)}<div class="ped"><span>${i+1}º</span></div></div>`).join('')}</div>`:'<p class="big" style="font-size:2em;margin-top:2em">Quem fecha a primeira venda do mês?</p>'}
-   ${rest2.length?`<ol class="trk">${rest2.map((r,i)=>`<li><span class="pos">${r.n?top.length+i+1+'º':'—'}</span>${avatar(U(r.id),Math.round(W*.03))}<div><b>${esc(U(r.id).nome)}</b> <span class="tvm">· ${r.n?pl(r.n,'venda','vendas'):'ainda sem venda'}</span>${badges(r)}${prog(r)}</div></li>`).join('')}</ol>`:''}</section>
-  <section class="tvc"><div class="tch">${IC.bolt}<h2 style="color:#fff">Últimas vendas</h2><button class="lnk" data-a="tvVendas">Ver todas →</button></div><ul class="feed">${feed.map((s,i)=>{const v=V(s.vid),u=U(s.vend);return `<li style="--fc:${FC[i%FC.length]}">${ring(u,Math.round(W*.034))}<div><b>${esc((u?.nome||'—').split(' ')[0])} vendeu ${vname(v)}</b><span>${esc(v?.ano||'')} · ${when(s)}${showV?' · '+brl(s.valor):''}</span></div><span class="mk">${esc(MKS[v?.marca]||v?.marca||'')}</span></li>`}).join('')||'<li><div><b>Nenhuma venda ainda</b></div></li>'}</ul></section>
+   ${top.length?`<div class="tpod">${top.map((r,i)=>`<div class="tp r${i+1}">${i===0?crown:''}${ring(U(r.id),Math.round(W*(i?.068:.088)))}<b class="nm">${esc(U(r.id).nome)}</b><span class="tvm">${pl(r.n,'venda','vendas')}</span>${badges(r)}${prog(r)}<div class="ped"><span>${i+1}º</span></div></div>`).join('')}</div>`:`<p class="tvq">Quem fecha a primeira venda do mês?</p><div class="team">${L.map(r=>`<div class="tm">${ring(U(r.id),Math.round(W*.06))}<b>${esc(U(r.id).nome.split(' ')[0])}</b>${prog(r)}</div>`).join('')}</div>`}
+   ${top.length&&rest2.length?`<ol class="trk">${rest2.map((r,i)=>`<li><span class="pos">${r.n?top.length+i+1+'º':'—'}</span>${avatar(U(r.id),Math.round(W*.03))}<div><b>${esc(U(r.id).nome)}</b> <span class="tvm">· ${r.n?pl(r.n,'venda','vendas'):'ainda sem venda'}</span>${badges(r)}${prog(r)}</div></li>`).join('')}</ol>`:''}</section>
+  <section class="tvc"><div class="tch">${IC.bolt}<h2 style="color:#fff">Últimas vendas</h2><button class="lnk" data-a="tvVendas">Ver todas →</button></div><ul class="feed">${feed.slice(0,3).map((s,i)=>{const v=V(s.vid),u=U(s.vend);return `<li style="--fc:${FC[i%FC.length]}">${ring(u,Math.round(W*.03))}<div><b>${esc((u?.nome||'—').split(' ')[0])} vendeu ${vname(v)}</b><span>${esc(v?.ano||'')} · ${when(s)}${showV?' · '+brl(s.valor):''}</span></div><span class="mk">${esc(MKS[v?.marca]||v?.marca||'')}</span></li>`}).join('')||'<li class="emp"><div><b>Nenhuma venda ainda</b><span>A próxima venda aparece aqui com comemoração.</span></div></li>'}</ul>
+   ${(()=>{const fe=S.hist.filter(e=>e.step==='lead'&&e.ts.startsWith(TODAY)),mtd=S.cfgAg?.meta||0,pc=mtd?fe.length/mtd*100:0,pu={};fe.forEach(e=>pu[e.u]=(pu[e.u]||0)+1);const ag=S.agenda.filter(a=>a.data===TODAY&&['aguardando','realizado','faltou'].includes(a.status)),fe2=Object.entries(pu).sort((a,b)=>b[1]-a[1]).slice(0,4);
+   return `<div class="tch hoje">${IC.cal}<h2 style="color:#fff">Hoje na loja</h2></div>
+   <div class="hj"><div class="hjn"><b>${fe.length}</b><span>de ${mtd} agendamentos<br>meta do dia</span></div><div class="gbar sm"><i style="width:${Math.min(100,pc).toFixed(1)}%"></i></div>
+   ${fe2.length?`<ul class="agl">${fe2.map(([u,n],i)=>`<li>${avatar(U(u),Math.round(W*.024))}<b>${esc((U(u)?.nome||'—').split(' ')[0])}</b><span>${pl(n,'agendamento','agendamentos')}</span></li>`).join('')}</ul>`:'<p class="tvm">Ninguém agendou ainda hoje.</p>'}
+   <div class="hjs"><div><b>${ag.length}</b><span>avaliações hoje</span></div><div><b>${ag.filter(a=>a.status==='realizado').length}</b><span>realizadas</span></div><div><b>${ag.filter(a=>a.status==='aguardando').length}</b><span>aguardando</span></div></div></div>`})()}</section>
  </div>`;
  tvClock();
 }
