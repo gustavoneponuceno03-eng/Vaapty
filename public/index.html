@@ -236,6 +236,26 @@ th{color:#b9b3dc;border-color:#ffffff14}td{border-color:#ffffff10}
 .hero h1{position:relative;z-index:1;font-size:clamp(22px,2.6vw,38px);margin:0}.hero h1 em{font-style:normal;color:#a78bfa;text-shadow:0 0 18px #8b5cf6aa}
 .spark{position:absolute;right:0;bottom:0;width:58%;height:100%;pointer-events:none;opacity:.95}
 @media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{margin:0;height:auto;top:0;border-radius:0 0 20px 20px}.spark{width:100%;opacity:.35}}
+/* ajuste: menos brilho e menos cores */
+.side{box-shadow:none;border-color:#ffffff14}
+nav a.on{box-shadow:none;background:#7c3aed}
+.glass,.card,.kpi,.fpan,.vc,.md,.lgc,main>header.top{box-shadow:none;border-color:#ffffff14;background:#15113acc}
+.kpi{--tc:#8b5cf6;background:#15113acc;border-color:#ffffff14;box-shadow:none}
+.kpi .ki{width:42px;height:42px;background:color-mix(in srgb,var(--tc) 22%,transparent);box-shadow:none}
+.kpi .ki svg{stroke:color-mix(in srgb,var(--tc) 70%,#fff)}
+.t-blue,.t-purple,.t-green,.t-teal{--tc:#8b5cf6}.t-orange{--tc:#8b5cf6}.t-pink{--tc:#8b5cf6}
+.kpi.warn{--tc:#f97316;border-color:#f9731655}
+.kpi.t-pink.bad{--tc:#ec4899}
+.btn.p{box-shadow:none;background:#7c3aed;border-color:#7c3aed}
+.toast{box-shadow:none;background:#7c3aed}
+.hbar .hic{background:#8b5cf633;box-shadow:none}.hbar .hic svg{stroke:#c4b5fd}
+.hero .hic{background:#8b5cf633;box-shadow:none}.hero .hic svg{stroke:#c4b5fd}
+.hero h1 em{text-shadow:none;color:#b49cff}
+.spark path[stroke]{filter:none!important}.spark circle{filter:none!important}.spark{opacity:.7}
+.hbt i,.mbar i{background:#8b5cf6}.bar.cur i{background:#8b5cf6}
+.fchip.on{background:#7c3aed;border-color:#7c3aed}
+.chip.c-disp{background:#ffffff12;color:#ddd6fe}.chip.c-neg{background:#f9731626;color:#fdba74}.chip.c-vend{background:#8b5cf633;color:#e9d5ff}
+body{background:radial-gradient(55% 40% at 85% -5%,#3b1d8f40,transparent 70%),linear-gradient(160deg,#0d0b2e,#080720 60%,#0a0826) fixed}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="app">
