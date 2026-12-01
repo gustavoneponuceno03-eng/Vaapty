@@ -181,6 +181,61 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--bg)}
 #cf{position:fixed;inset:0;z-index:300;pointer-events:none;display:none;width:100%;height:100%}
 @media(max-width:900px){.tvb{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.crown{animation:none}}
+/* ===== Tema institucional Vaapty: vidro escuro com brilho roxo ===== */
+:root,:root[data-theme],:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#0b0a24;--card:#16123d;--ink:#eeeaff;--mut:#a9a3d1;--line:#3a2f7a66;--sea:#2b2766;--brown:#fb923c;--mag:#8b5cf6;--side:#100c30}
+body{background:radial-gradient(60% 45% at 80% -5%,#3b1d8f55,transparent 70%),radial-gradient(50% 50% at -5% 100%,#4c1d9540,transparent 70%),linear-gradient(160deg,#0d0b2e,#080720 60%,#0a0826) fixed;color:var(--ink)}
+.app{grid-template-columns:268px minmax(0,1fr)}
+.side{background:linear-gradient(170deg,#1a1450ee,#0e0a2cf2);margin:14px 0 14px 14px;height:calc(100vh - 28px);top:14px;border-radius:24px;border:1px solid #7c5cff44;box-shadow:0 0 40px #6d28d933,inset 0 0 0 1px #ffffff08}
+.brand small{color:#b9b3dc}
+nav a{color:#d9d4fb;border-radius:12px}nav a:hover{background:#ffffff0d}
+nav a.on{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 0 22px #8b5cf688,inset 0 0 0 1px #ffffff30}
+#gsF input{background:#ffffff0a;border-color:#8b5cf644;border-radius:14px}
+.who{background:#ffffff08;border:1px solid #8b5cf633;border-radius:16px;padding:10px;margin:auto 0 0}
+.proto{display:none}
+main{padding:clamp(16px,2vw,28px) clamp(14px,2vw,28px) 60px}
+.glass,.card,.kpi,.fpan,.vc,.md,.lgc,main>header.top{background:linear-gradient(160deg,#1c1650d9,#110d36e6);border:1px solid #7c5cff38;border-radius:20px;box-shadow:0 14px 40px #05031a80,inset 0 0 0 1px #ffffff06;backdrop-filter:blur(10px)}
+main>header.top{padding:16px 20px;align-items:center}
+main>header.top h1{font-size:clamp(22px,2.4vw,32px)}
+h1,h2,h3{color:#fff}.sub{color:#b9b3dc}.mut{color:var(--mut)}
+.card .fpan{background:none;border:0;box-shadow:none;backdrop-filter:none}
+.btn{background:#ffffff0d;border-color:#8b5cf655;color:#fff}.btn:hover{border-color:#c4b5fd}
+.btn.p{background:linear-gradient(90deg,#7c3aed,#a855f7);border-color:#a78bfa;box-shadow:0 0 18px #8b5cf655}.btn.w{border-color:var(--brown);color:#fdba74}
+input,select,textarea{background:#0d0a28;border-color:#8b5cf644;color:var(--ink)}
+option{background:#16123d;color:#fff}
+th{color:#b9b3dc;border-color:#ffffff14}td{border-color:#ffffff10}
+.chip.c-disp{background:#1e3a8a66;color:#bfdbfe}.chip.c-neg{background:#7c2d1266;color:#fed7aa}.chip.c-vend{background:#831843aa;color:#fbcfe8}.chip.c-dev{background:#ffffff14;color:#c7c2e8}
+.fchip{background:#ffffff0a;border-color:#8b5cf644;color:#e7e3ff}.fchip.on{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;border-color:#a78bfa}
+.note{background:#ffffff08;border-color:#8b5cf644;color:#c9c3ec}
+.toast{background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;box-shadow:0 0 30px #8b5cf688}
+.ov{background:#05031acc}
+.pic,.rowb .th{background:#221d55}
+.hbt,.mbar{background:#ffffff10;border-color:#ffffff14}.hbt i,.mbar i{background:linear-gradient(90deg,#7c3aed,#c084fc)}
+.bar i{background:#6d5bd0}.bar.cur i{background:linear-gradient(180deg,#c084fc,#7c3aed)}
+.fpill{background:#8b5cf622;border-color:#a78bfa;color:#fff}
+.heat{color:#fff}
+.slot,.rowb,.hrow{border-color:#ffffff12}
+.agi{background:#ffffff06;border-color:#ffffff14}
+.doct{border-color:#ffffff18}
+.login{background:radial-gradient(60% 45% at 80% -5%,#3b1d8f66,transparent 70%),linear-gradient(160deg,#0d0b2e,#080720)}
+.lgh{background:transparent;border-bottom:1px solid #ffffff14}
+/* KPI com ícone e cor */
+.kpis{gap:14px}
+.kpi{--tc:#a855f7;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:start;padding:18px;background:linear-gradient(150deg,color-mix(in srgb,var(--tc) 20%,#17123f),#0f0c2e 75%);border-color:color-mix(in srgb,var(--tc) 55%,transparent);box-shadow:0 0 26px color-mix(in srgb,var(--tc) 22%,transparent),inset 0 0 0 1px #ffffff08}
+.kpi .ki{grid-row:span 3;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--tc) 90%,#fff),var(--tc) 60%,color-mix(in srgb,var(--tc) 60%,#000));box-shadow:0 0 18px color-mix(in srgb,var(--tc) 60%,transparent)}
+.kpi .ki svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kpi span:not(.ki):not(.tr){font-size:15px;color:#e9e5ff;font-weight:600}.kpi b{font-size:clamp(22px,2vw,30px);color:#fff}.kpi small{font-size:12.5px;color:#c9c3ec}
+.kpi .tr{display:block;font-size:12px;margin-top:2px;color:#c9c3ec}.kpi .tr.up{color:#4ade80}.kpi .tr.dn{color:#fb7185}
+.kpi.warn{--tc:#f97316}
+.t-blue{--tc:#3b82f6}.t-purple{--tc:#a855f7}.t-green{--tc:#22c55e}.t-orange{--tc:#f97316}.t-teal{--tc:#14b8a6}.t-pink{--tc:#ec4899}
+/* barra de saudação e faixa de lucro */
+.hbar{display:flex;align-items:center;gap:14px;padding:14px 18px;margin-bottom:14px}
+.hbar .hic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 30% 30%,#60a5fa,#2563eb);box-shadow:0 0 18px #3b82f688}.hbar .hic svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2}
+.hbar b{display:block;font-size:19px;color:#fff}.hbar span{color:#c9c3ec;font-size:14.5px}.hbar select{margin-left:auto;width:auto;border-radius:14px;min-height:44px;padding:0 14px;background:#ffffff0a}
+.hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:18px;padding:22px 24px;margin-bottom:16px;min-height:104px}
+.hero .hic{flex:none;width:60px;height:60px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#4c1d95,#7c3aed);box-shadow:0 0 22px #8b5cf677}.hero .hic svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2.2}
+.hero h1{position:relative;z-index:1;font-size:clamp(22px,2.6vw,38px);margin:0}.hero h1 em{font-style:normal;color:#a78bfa;text-shadow:0 0 18px #8b5cf6aa}
+.spark{position:absolute;right:0;bottom:0;width:58%;height:100%;pointer-events:none;opacity:.95}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{margin:0;height:auto;top:0;border-radius:0 0 20px 20px}.spark{width:100%;opacity:.35}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="app">
@@ -486,7 +541,11 @@ const selU=(n,l,us,v)=>sel(n,l,us.map(u=>[u.id,u.nome+' · '+u.perfil]),v);
 const foot=t=>`<p id="merr" class="err"></p><div class="mfoot"><button type="button" class="btn" data-a="close">Cancelar</button><button class="btn p">${t}</button></div>`;
 const btn=(l,a,id,c='')=>`<button class="btn sm ${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 const chip=(t,k)=>`<span class="chip c-${k}">${esc(t)}</span>`;
-const kpi=(l,v,s,c='')=>`<div class="kpi ${c}"><span>${l}</span><b>${v}</b><small>${s}</small></div>`;
+const KI={tag:'M3 12V3h9l9 9-9 9zM7.5 7.5h.01',wallet:'M3 7h15a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 7l12-4v4M16 13.5h2',coins:'M12 4c4 0 7 1.3 7 3s-3 3-7 3-7-1.3-7-3 3-3 7-3zM5 7v5c0 1.7 3 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3 3 7 3s7-1.3 7-3v-5',money:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.8 3 2.1 3 1 3 2.2-1.3 2-3 2c-1.4 0-2.5-.6-3-1.6M12 6v12',car:'M3 16v-4l2.5-5h13l2.5 5v4zM3 16v2.5M21 16v2.5M7 13h.01M17 13h.01',star:'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z',send:'M22 2 11 13M22 2l-7 20-4-9-9-4z',users:'M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM22 20v-1.5a4 4 0 0 0-3-3.9M16 4.1a3.5 3.5 0 0 1 0 6.8',cal:'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4',check:'M20 6 9 17l-5-5',x:'M18 6 6 18M6 6l12 12',refresh:'M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4',eye:'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',chart:'M4 20V11M10 20V5M16 20v-6M21 20H3',clock:'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7'};
+const KMAP=[[/não compar|faltaram/,'x','pink'],[/sem desfecho/,'users','orange'],[/compareceram/,'check','green'],[/remarc/,'refresh','green'],[/viraram|convers/,'eye','blue'],[/leads|agendament/,'cal','blue'],[/lucro bruto|margem/,'wallet','purple'],[/lucro|resultado/,'coins','green'],[/receber/,'money','teal'],[/pagar|custo|despes|acerto|repass/,'wallet','orange'],[/bonifica|comiss/,'star','purple'],[/veículo|estoque/,'car','purple'],[/avalia/,'star','blue'],[/prazo/,'send','green'],[/comprador|perfil/,'users','teal'],[/marketplace/,'send','purple'],[/ticket/,'money','blue'],[/documento|contrato/,'doc','orange'],[/serviço|produto/,'tag','teal'],[/meta|total|agendou|negoci/,'chart','purple'],[/fatur|vend|valor|volume/,'tag','blue']];
+const kpi=(l,v,s,c='',t='')=>{const k=KMAP.find(x=>x[0].test(String(l).toLowerCase()))||[0,'chart','purple'];return `<div class="kpi t-${k[2]} ${c}"><span class="ki"><svg viewBox="0 0 24 24"><path d="${KI[k[1]]}"/></svg></span><span>${l}</span><b>${v}</b><small>${s}${t}</small></div>`};
+const trend=(a,b,inv)=>{if(!a&&!b)return '<span class="tr">0% em relação ao período anterior</span>';if(!b)return '<span class="tr up">↑ novo em relação ao período anterior</span>';const x=(a-b)/Math.abs(b)*100,good=inv?x<=0:x>=0;return `<span class="tr ${good?'up':'dn'}">${x>=0?'↑':'↓'} ${Math.abs(x).toFixed(0)}% em relação ao período anterior</span>`};
+function prevRange(r){if(r[0]==='0000')return r;const m=r[0].slice(0,7);if(r[0].endsWith('-01')&&r[1]===lastDay(m)){const z=new Date(+m.slice(0,4),+m.slice(5,7)-2,1,12),pm=iso(z).slice(0,7);return[pm+'-01',lastDay(pm)]}if(r[0].endsWith('-01-01')&&r[1].endsWith('-12-31')){const y=+r[0].slice(0,4)-1;return[y+'-01-01',y+'-12-31']}const n=days(r[0],r[1])+1;return[addD(r[0],-n),addD(r[0],-1)]}
 const pl=(n,s,p)=>n+' '+(n===1?s:p);
 const usersBy=(...r)=>S.users.filter(u=>u.ativo&&r.includes(u.perfil));
 
@@ -624,11 +683,12 @@ function leadsR(r){
  return{L,semD:S.agenda.filter(a=>a.status==='aguardando'&&a.data<TODAY).length,falt:R.filter(a=>a.status==='faltou'),remc:R.filter(a=>a.status==='remarcado'),canc:R.filter(a=>a.status==='cancelado')};
 }
 function leadsSec(LD,r){
+ const PL=leadsR(prevRange(r)).L,pn=k=>PL.filter(x=>x.st===k).length;
  const L=LD.L,n=k=>L.filter(x=>x.st===k).length,comp=n('realizado'),falt=n('faltou'),dec=comp+falt,remL=L.filter(x=>x.rem>0).length,vend=L.filter(x=>x.vend).length;
  const motiv=(A,t)=>{const o={};A.forEach(a=>o[a.motivo||'Não informado']=(o[a.motivo||'Não informado']||0)+1);const E=Object.entries(o).sort((a,b)=>b[1]-a[1]),T=A.length||1;return `<h3>${t} <span class="mut">(${A.length})</span></h3>${E.length?E.map(([k,v])=>`<div class="hb"><div class="hbl"><span>${esc(k)}</span><span class="mut">${v} · ${Math.round(v/T*100)}%</span></div><div class="hbt"><i style="width:${(v/T*100).toFixed(1)}%"></i></div></div>`).join(''):'<p class="mut">Nenhum no período.</p>'}`};
  const row=c=>{const X=L.filter(x=>(x.a.canal||'Receptivo')===c),k=s=>X.filter(x=>x.st===s).length,cp=k('realizado'),fl=k('faltou');return `<tr><td><b>${c}</b></td><td class="n">${X.length}</td><td class="n">${cp}</td><td class="n"><b>${cp+fl?Math.round(cp/(cp+fl)*100)+'%':'—'}</b></td><td class="n">${fl}</td><td class="n">${X.filter(x=>x.rem).length}</td><td class="n">${k('cancelado')}</td><td class="n">${k('agend')+k('semd')}</td><td class="n">${X.filter(x=>x.vend).length}</td></tr>`};
  return `<section class="card" style="margin-bottom:16px"><div class="top" style="margin-bottom:6px"><div><h2 style="margin:0">Leads e comparecimento · ${PERD[DP]||''}</h2><p class="mut">Leads cadastrados no período, acompanhados até o último desfecho (remarcações incluídas)</p></div><a class="btn sm" href="#agenda">Abrir agenda</a></div>
- <div class="kpis" style="margin-bottom:12px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">${kpi('Leads agendados',L.length,CANAIS.map(c=>`${L.filter(x=>(x.a.canal||'Receptivo')===c).length} ${c==='Prospecção ativa'?'ativos':c==='Receptivo'?'receptivos':'indicações'}`).join(' · '))}${kpi('Compareceram',dec?Math.round(comp/dec*100)+'%':'—',`${comp} de ${dec} com desfecho`)}${kpi('Não compareceram',falt,dec?Math.round(falt/dec*100)+'% dos que tinham avaliação':'—',falt?'warn':'')}${kpi('Remarcaram',remL,L.length?Math.round(remL/L.length*100)+'% dos leads':'—')}${kpi('Viraram venda',vend,comp?Math.round(vend/comp*100)+'% de quem compareceu':'—')}</div>
+ <div class="kpis" style="margin-bottom:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">${kpi('Leads agendados',L.length,CANAIS.map(c=>`${L.filter(x=>(x.a.canal||'Receptivo')===c).length} ${c==='Prospecção ativa'?'ativos':c==='Receptivo'?'receptivos':'indicações'}`).join(' · '),'',trend(L.length,PL.length))}${kpi('Compareceram',dec?Math.round(comp/dec*100)+'%':'—',`${comp} de ${dec} com desfecho`,'',trend(comp,pn('realizado')))}${kpi('Não compareceram',falt,dec?Math.round(falt/dec*100)+'% dos que tinham avaliação':'—','',trend(falt,pn('faltou'),1))}${kpi('Remarcaram',remL,L.length?Math.round(remL/L.length*100)+'% dos leads':'—','',trend(remL,PL.filter(x=>x.rem>0).length,1))}${kpi('Viraram venda',vend,comp?Math.round(vend/comp*100)+'% de quem compareceu':'—','',trend(vend,PL.filter(x=>x.vend).length))}</div>
  <div class="scroll"><table><thead><tr><th>Tipo de lead</th><th class="n">Leads</th><th class="n">Compareceram</th><th class="n">Comparec.</th><th class="n">Faltaram</th><th class="n">Remarcaram</th><th class="n">Cancelaram</th><th class="n">A acontecer</th><th class="n">Vendidos</th></tr></thead><tbody>${CANAIS.map(row).join('')}</tbody></table><p class="mut" style="margin-top:8px">Comparecimento = compareceram ÷ (compareceram + faltaram).</p></div>
  <div class="motg"><div>${motiv(LD.falt,'Por que não compareceram')}</div><div>${motiv(LD.remc,'Por que remarcaram')}</div><div>${motiv(LD.canc,'Por que cancelaram')}</div></div></section>`;
 }
@@ -642,9 +702,12 @@ dashboard(){
  const title=fin?`Lucro líquido ${PERD[DP].toLowerCase()}: ${F.liq<0?'− ':''}${brl(Math.abs(F.liq))}`:crit.length?`${pl(crit.length,'veículo pede','veículos pedem')} atenção no prazo`:'Estoque em dia, nenhum prazo vencendo';
  const ms=[-5,-4,-3,-2,-1,0].map(o=>{const k=mOff(o),x=finR(rangeOf('m:'+k));return[k,x.liq,x.bruto]}),mx=Math.max(1,...ms.map(m=>Math.max(Math.abs(m[1]),m[2])));
  const meus=bonusRows(F.vs).filter(x=>x.u===me().id),minhasV=F.vs.filter(s=>s.vend===me().id);
- return `<header class="top"><div><p class="sub">${sa}, ${esc(me().nome.split(' ')[0])} · ${T0.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p><h1>${title}</h1></div><label style="display:flex;align-items:center;gap:8px">Período<select id="dPer" style="width:auto">${Object.entries(PERD).map(([k,l])=>`<option value="${k}" ${k===DP?'selected':''}>${l}</option>`).join('')}</select></label></header>
- ${fin?`<div class="kpis">${kpi('Faturamento',brl(F.fat),`${pl(F.vs.length,'venda','vendas')} + ${pl(F.ps.length,'serviço','serviços')}`)}${kpi('Lucro bruto',brl(F.bruto),'margem das vendas + serviços')}${kpi('Lucro líquido',(F.liq<0?'− ':'')+brl(Math.abs(F.liq)),`− ${brl(F.bon)} bonificações − ${brl(F.desp)} despesas`,F.liq<0?'warn':'')}${kpi('Contas a pagar',brl(sum(CP2,'valor')),`${venc2.length?pl(venc2.length,'vencida','vencidas')+' · ':''}${brl(sum(prox,'valor'))} em 7 dias · ${brl(sum(CP2.filter(x=>x.k==='a'),'valor'))} são repasses a proprietários`,venc2.length?'warn':'')}${kpi('Contas a receber',brl(sum(receb,'valor')),pl(receb.length,'serviço em aberto','serviços em aberto'))}</div>`
- :`<div class="kpis">${kpi('Suas vendas',minhasV.length,PERD[DP])}${kpi('Sua bonificação',brl(sum(meus,'valor')),'agendamento + negociação')}</div>`}
+ const rp=prevRange(r),FP=finR(rp),dt=T0.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const spark=(()=>{if(!fin)return '';const n=days(r[0],r[1]>TODAY?TODAY:r[1])+1;if(n<2)return '';const bs=Math.max(1,Math.ceil(n/40)),pts=[];let acc=0;for(let i=0;i<n;i+=bs){for(let j=i;j<Math.min(n,i+bs);j++){const dd=addD(r[0],j);acc+=sum(F.vs.filter(s=>s.data===dd),lucro)+sum(F.ps.filter(p=>p.data===dd),mgP)}pts.push(acc)}const mn=Math.min(0,...pts),mx2=Math.max(1,...pts),W=600,Hh=100,xy=pts.map((v,i)=>[i/(Math.max(1,pts.length-1))*W,Hh-8-(v-mn)/(mx2-mn||1)*(Hh-24)]);const d='M'+xy.map(p=>p.map(x=>x.toFixed(1)).join(' ')).join(' L');const l=xy[xy.length-1];return `<svg class="spark" viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="spg" x1="0" x2="1"><stop offset="0" stop-color="#7c3aed" stop-opacity="0"/><stop offset=".5" stop-color="#8b5cf6"/><stop offset="1" stop-color="#c084fc"/></linearGradient><linearGradient id="spf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6" stop-opacity=".35"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></linearGradient></defs><path d="${d} L600 100 L0 100Z" fill="url(#spf)" opacity=".5"/><path d="${d}" fill="none" stroke="url(#spg)" stroke-width="3" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 6px #a855f7)"/><circle cx="${l[0]-6}" cy="${l[1]}" r="6" fill="#e9d5ff" style="filter:drop-shadow(0 0 8px #c084fc)"/></svg>`})();
+ return `<div class="glass hbar"><span class="hic"><svg viewBox="0 0 24 24"><path d="M4 5h16v16H4zM4 10h16M9 3v4M15 3v4"/></svg></span><div><b>${sa}, ${esc(me().nome.split(' ')[0])}!</b><span>${dt[0].toUpperCase()+dt.slice(1)}</span></div><select id="dPer" aria-label="Período">${Object.entries(PERD).map(([k,l])=>`<option value="${k}" ${k===DP?'selected':''}>${l}</option>`).join('')}</select></div>
+ <section class="glass hero"><span class="hic"><svg viewBox="0 0 24 24"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg></span><h1>${fin?`Lucro líquido ${PERD[DP].toLowerCase()}: <em>${F.liq<0?'− ':''}${brl(Math.abs(F.liq))}</em>`:esc(title)}</h1>${spark}</section>
+ ${fin?`<div class="kpis">${kpi('Faturamento',brl(F.fat),`${pl(F.vs.length,'venda','vendas')} + ${pl(F.ps.length,'serviço','serviços')}`,'',trend(F.fat,FP.fat))}${kpi('Lucro bruto',brl(F.bruto),'margem das vendas + serviços','',trend(F.bruto,FP.bruto))}${kpi('Lucro líquido',(F.liq<0?'− ':'')+brl(Math.abs(F.liq)),`− ${brl(F.bon)} bonificações − ${brl(F.desp)} despesas`,F.liq<0?'warn':'',trend(F.liq,FP.liq))}${kpi('Contas a pagar',brl(sum(CP2,'valor')),`${venc2.length?pl(venc2.length,'vencida','vencidas')+' · ':''}${brl(sum(prox,'valor'))} em 7 dias · ${brl(sum(CP2.filter(x=>x.k==='a'),'valor'))} são repasses a proprietários`,venc2.length?'warn':'')}${kpi('Contas a receber',brl(sum(receb,'valor')),pl(receb.length,'serviço em aberto','serviços em aberto'),'',trend(sum(F.ps.filter(p=>!p.pago),'valor'),sum(FP.ps.filter(p=>!p.pago),'valor')))}</div>`
+ :`<div class="kpis">${kpi('Suas vendas',minhasV.length,PERD[DP],'',trend(minhasV.length,FP.vs.filter(s=>s.vend===me().id).length))}${kpi('Sua bonificação',brl(sum(meus,'valor')),'agendamento + negociação','',trend(sum(meus,'valor'),sum(bonusRows(FP.vs).filter(x=>x.u===me().id),'valor')))}</div>`}
  <div class="kpis">${kpi('Veículos no estoque',at.length,pl(at.filter(v=>v.status==='Negociando').length,'em negociação','em negociação'))}${kpi('Avaliações hoje',hoje.length,hoje.filter(a=>a.status==='aguardando').length+' aguardando')}${kpi('Prazos nos próximos 7 dias',crit.length,venc?pl(venc,'já vencido','já vencidos'):'nenhum vencido',venc?'warn':'')}${kpi('Leads sem desfecho',LD.semD,'avaliações passadas sem registro',LD.semD?'warn':'')}</div>
  ${leadsSec(LD,r)}
  <div class="cols"><section class="card"><h2>Prazos no estoque</h2>${crit.length?crit.map(v=>{const rr=rest(v);return `<button class="rowb" data-a="ficha" data-id="${v.id}"><span class="th">${pic(v)}</span><div><b>${vname(v)} ${esc(v.ano)}</b><span class="mut">${placa(v.placa)} · ${esc(v.prop.nome)}</span></div><span class="chip ${rr<0?'c-neg':'c-disp'}">${rr<0?`vencido há ${pl(-rr,'dia','dias')}`:rr===0?'vence hoje':`vence em ${pl(rr,'dia','dias')}`}</span></button>`}).join(''):'<p class="empty">Nenhum veículo com prazo nos próximos 7 dias.</p>'}<div class="acts"><a class="btn sm" href="#estoque">Abrir estoque</a></div></section>
