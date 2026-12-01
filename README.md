@@ -1,4 +1,4 @@
-# VAPT — sistema de intermediação de veículos
+# Vaapty — sistema de intermediação de veículos
 
 Servidor Node.js (sem dependências externas) com banco SQLite, login por e-mail e senha, arquivos guardados no servidor e atualização em tempo real (a TV comemora cada venda na hora).
 

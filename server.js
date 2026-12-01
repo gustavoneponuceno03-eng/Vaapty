@@ -1,4 +1,4 @@
-// VAPT — servidor do sistema de intermediação de veículos.
+// Vaapty — servidor do sistema de intermediação de veículos.
 // Sem dependências externas: Node 22+ (http, crypto, node:sqlite).
 'use strict';
 const http = require('node:http');
@@ -249,4 +249,4 @@ const server = http.createServer(async (req, res) => {
     if (!e.code) console.error(e);
   }
 });
-server.listen(PORT, () => console.log(`VAPT no ar na porta ${PORT}`));
+server.listen(PORT, () => console.log(`Vaapty no ar na porta ${PORT}`));
