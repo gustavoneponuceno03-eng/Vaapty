@@ -1407,6 +1407,7 @@ function timeline(v){
  return `<ol class="tl">${E.map(e=>`<li class="st-${e.step}"><span class="dot"></span><b>${esc(STEPN[e.step]||e.cat)}</b><span class="mut">${fdt(e.ts)} · ${uname(e.u)}</span><p>${esc(e.txt)}</p></li>`).join('')}${P.map(t=>`<li class="pend"><span class="dot"></span><b>Próximo passo</b><p>${esc(t)}</p></li>`).join('')}${fim?`<li class="end"><span class="dot"></span><b>Ciclo encerrado</b></li>`:''}</ol>`;
 }
 function mFicha(id){
+ if(!V(id))return toast('Este veículo foi excluído (lançamento de teste ou desfeito).');
  const v=V(id),s=v.vendaId&&S.vendas.find(x=>x.id===v.vendaId),r=rest(v);
  const fotos=(v.fotos||[]).filter(okImg);
  const row=(k,x)=>`<dt>${k}</dt><dd>${x}</dd>`;
