@@ -1015,7 +1015,9 @@ const ini=n=>String(n||'?').split(' ').filter(Boolean).map(x=>x[0]).slice(0,2).j
 function avatar(u,sz){if(!u)return '';const st=`width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.36)}px`;return okImg(u.foto)?`<img class="av" src="${u.foto}" alt="Foto de ${esc(u.nome)}" style="${st}">`:`<span class="av" style="${st};background:${AVC[[...u.id].reduce((a,c)=>a+c.charCodeAt(0),0)%AVC.length]}" aria-hidden="true">${esc(ini(u.nome))}</span>`}
 /* ranking: ordem por faturamento das vendas que a pessoa negociou; valores só para o próprio usuário */
 /* vendas do mês: veículos + serviços, creditados a quem negociou */
-const vItems=m=>[...S.vendas.filter(s=>s.data.startsWith(m)).map(s=>({k:'v',id:s.id,u:s.vend,valor:s.valor,data:s.data,s})),...S.prods.filter(p=>p.data.startsWith(m)).map(p=>({k:'p',id:p.id,u:p.neg||p.vend,valor:p.valor,data:p.data,p}))];
+const vItems=m=>[...S.vendas.filter(s=>s.data.startsWith(m)).map(s=>({k:'v',id:s.id,u:s.vend,valor:s.valor,mg:lucro(s),data:s.data,s})),...S.prods.filter(p=>p.data.startsWith(m)).map(p=>({k:'p',id:p.id,u:p.neg||p.vend,valor:p.valor,mg:mgP(p),data:p.data,p}))];
+/* meta da loja = lucro bruto: margem das vendas (valor vendido − valor do proprietário) + margem dos serviços (valor − custo) */
+const brutoM=m=>sum(vItems(m),'mg');
 const nvTxt=r=>!r.ns?pl(r.nc,'venda','vendas'):!r.nc?pl(r.ns,'serviço','serviços'):`${pl(r.nc,'carro','carros')} · ${pl(r.ns,'serviço','serviços')}`;
 function ranking(m){
  const vs=S.vendas.filter(s=>s.data.startsWith(m)),R={},bon={};
@@ -1026,8 +1028,8 @@ function ranking(m){
  return {bon,L:Object.values(R).filter(r=>S.users.some(u=>u.id===r.id)).sort((a,b)=>b.fat-a.fat||b.n-a.n||(S.users.find(u=>u.id===a.id).nome).localeCompare(S.users.find(u=>u.id===b.id).nome))};
 }
 function metaCard(m){
- const mt=meta(m),fat=sum(vItems(m),'valor'),p=mt.loja?fat/mt.loja*100:0;
- return `<section class="card" style="margin-bottom:16px"><div class="top" style="margin-bottom:0"><div style="flex:1;min-width:240px"><h2 style="margin:0">Meta da loja · ${mName(m)}: ${Math.floor(p)}%</h2><div class="mbar"><i style="width:${Math.min(100,p).toFixed(1)}%"></i></div><p class="mut">${brl(fat)} de ${brl(mt.loja)} em vendas de carros e serviços · ${fat>=mt.loja?'meta batida':'faltam '+brl(mt.loja-fat)}</p></div><div class="acts" style="margin:0"><button class="btn p" data-a="tv">Abrir ranking na TV</button>${FIN()?btn('Definir metas','metas',m)+btn('Personalizar TV','tvCfg',''):''}</div></div></section>`;
+ const mt=meta(m),fat=brutoM(m),p=mt.loja?fat/mt.loja*100:0;
+ return `<section class="card" style="margin-bottom:16px"><div class="top" style="margin-bottom:0"><div style="flex:1;min-width:240px"><h2 style="margin:0">Meta da loja · ${mName(m)}: ${Math.floor(p)}%</h2><div class="mbar"><i style="width:${Math.min(100,p).toFixed(1)}%"></i></div><p class="mut">${brl(fat)} de ${brl(mt.loja)} em lucro bruto (margem das vendas + serviços) · ${fat>=mt.loja?'meta batida':'faltam '+brl(mt.loja-fat)}</p></div><div class="acts" style="margin:0"><button class="btn p" data-a="tv">Abrir ranking na TV</button>${FIN()?btn('Definir metas','metas',m)+btn('Personalizar TV','tvCfg',''):''}</div></div></section>`;
 }
 function vRank(m){
  const {L,bon}=ranking(m),meId=me().id,U=id=>S.users.find(x=>x.id===id),top=L.filter(r=>r.n>0).slice(0,3),rest2=L.slice(top.length),myI=L.findIndex(r=>r.id===meId);
@@ -1088,16 +1090,16 @@ const tvCarSvg=`<svg viewBox="0 0 600 270" aria-hidden="true"><defs><linearGradi
 <g stroke="#8b5cf6" stroke-width="3" opacity=".8"><path d="M168 182v60M138 212h60M147 191l42 42M189 191l-42 42M472 182v60M442 212h60M451 191l42 42M493 191l-42 42"/></g></svg>`;
 const MKS={Volkswagen:'VW',Chevrolet:'CHEVROLET'};
 function tvRender(){
- if(!TV)return;const m=TV.m,mt=meta(m),vs=vItems(m),fat=sum(vs,'valor'),pct=mt.loja?fat/mt.loja*100:0,falta=Math.max(0,(mt.loja||0)-fat);
+ if(!TV)return;const m=TV.m,mt=meta(m),vs=vItems(m),fat=sum(vs,'mg'),pct=mt.loja?fat/mt.loja*100:0,falta=Math.max(0,(mt.loja||0)-fat);
  const cur=m===TODAY.slice(0,7),last=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),dRest=cur?last-(+TODAY.slice(8))+1:0;
- const pm=(()=>{const z=new Date(+m.slice(0,4),+m.slice(5,7)-2,1,12);return iso(z).slice(0,7)})(),pv=vItems(pm),fp=sum(pv,'valor');
+ const pm=(()=>{const z=new Date(+m.slice(0,4),+m.slice(5,7)-2,1,12);return iso(z).slice(0,7)})(),pv=vItems(pm),fp=sum(pv,'mg');
  const tr=(a,b)=>{if(!b)return '';const x=(a-b)/b*100;return `<span class="${x>=0?'up':'dn'}">${x>=0?'↑ +':'↓ '}${x.toFixed(1).replace('.',',')}% vs ${mName(pm).split('/')[0]}</span>`};
  const {L,bon}=ranking(m),bv=id=>bon[id]||0,U=id=>S.users.find(u=>u.id===id),W=Math.min(innerWidth,2200),showV=!!S.tvVal;
  const top=L.filter(r=>r.n>0).slice(0,3),rest2=L.filter(r=>!top.includes(r));
  const maior=vs.filter(x=>x.k==='v').reduce((a,s)=>!a||s.valor>a.valor?s:a,null),maisN=[...L].sort((a,b)=>b.n-a.n)[0];
  const badges=r=>{const b=[],p=pctMeta(m,r.id,bv(r.id));if(p!=null&&p>=100)b.push('★ Meta batida');if(maior&&maior.u===r.id)b.push('♛ Maior venda do mês');if(maisN&&maisN.n>0&&maisN.id===r.id&&top[0]?.id!==r.id)b.push('Mais vendas');return b.length?`<div>${b.map(x=>`<span class="bdg">${x}</span>`).join('')}</div>`:''};
  const prog=r=>{const p=pctMeta(m,r.id,bv(r.id)),g=mt.pess?.[r.id];if(p==null)return '<span class="tvm">sem meta pessoal</span>';return `<div class="pbar ${p>=100?'ok':''}"><i style="width:${Math.min(100,p).toFixed(1)}%"></i></div><span class="tvm">${p>=100?`${Math.round(p)}% da meta pessoal`:`${Math.floor(p)}% da meta · faltam ${showV?brl(g-bv(r.id)):Math.ceil(100-p)+'%'}`}</span>`};
- const endD=cur?+TODAY.slice(8):last,startD=1,days=[];for(let i=startD;i<=last;i++){const dd=m+'-'+p2(i);days.push([dd,i,sum(vs.filter(s=>s.data===dd),'valor')])}const dmx=Math.max(1,...days.map(x=>x[2])),mxD=days.reduce((a,x)=>x[2]>a[2]?x:a,days[0]);
+ const endD=cur?+TODAY.slice(8):last,startD=1,days=[];for(let i=startD;i<=last;i++){const dd=m+'-'+p2(i);days.push([dd,i,sum(vs.filter(s=>s.data===dd),'mg')])}const dmx=Math.max(1,...days.map(x=>x[2])),mxD=days.reduce((a,x)=>x[2]>a[2]?x:a,days[0]);
  const evTs=s=>S.hist.find(e=>e.sid===s.id&&e.step==='venda')?.ts;
  const pTs=p=>S.hist.find(e=>e.pid===p.id)?.ts,its=x=>(x.k==='v'?evTs(x.s):pTs(x.p))||x.data,feed=[...S.vendas.map(s=>({k:'v',u:s.vend,valor:s.valor,data:s.data,s})),...S.prods.map(p=>({k:'p',u:p.neg||p.vend,valor:p.valor,data:p.data,p}))].filter(x=>x.data<=TODAY).sort((a,b)=>its(b)>its(a)?1:-1).slice(0,6),FC=['#a855f7','#f59e0b','#3b82f6','#f97316','#8b5cf6','#22d3ee'];
  const when=x=>{const s=x,t=its(x);return s.data===TODAY?(t&&t.length>10?`hoje às ${t.slice(11,16)}`:'hoje'):s.data===d(-1)?'ontem':fd(s.data)};
@@ -1108,9 +1110,9 @@ function tvRender(){
  <div class="tvb">
   <section class="tvc"><div class="tch">${IC.chart}<h2>Meta da loja</h2></div><div class="mtop"><div class="big">${Math.floor(pct)}%<small>da meta da loja</small></div><div class="carw">${docOk(S.loja.tvCar)?`<img src="${S.loja.tvCar}" alt="">`:tvCarSvg}</div></div>
    <div class="gbar"><i style="width:${Math.min(100,pct).toFixed(1)}%"></i><div class="flag"></div></div>
-   <div class="stats"><div>${IC.cash}<span>Vendido no mês</span><b>${brl(fat)}</b>${tr(fat,fp)}</div><div>${IC.target}<span>Meta</span><b>${brl(mt.loja)}</b></div><div>${IC.warn}<span>${falta?'Falta':'Passamos da meta em'}</span><b>${brl(falta||fat-mt.loja)}</b>${cur&&falta?`<span class="tvm">${brl(falta/Math.max(1,dRest))}/dia · ${pl(dRest,'dia','dias')}</span>`:''}</div><div>${IC.cal}<span>Vendas no mês</span><b>${vs.length}</b>${tr(vs.length,pv.length)}</div></div>
-   <div class="tch" style="margin-top:.4em">${IC.cart}<h2 style="color:#fff">Vendas por dia</h2></div>
-   <div class="dbar">${days.map(([dd,n,v])=>`<div class="${dd===mxD[0]&&v>0?'mx':''} ${n>endD?'fut':''} ${n<=3?'tl':n>=last-2?'tr2':''}">${dd===mxD[0]&&v>0?`<span class="tip">${showV?'R$ '+Math.round(v/1000).toLocaleString('pt-BR')+' mil':pl(vs.filter(s=>s.data===dd).length,'venda','vendas')}<span>${fd(dd).slice(0,5)}</span></span>`:''}<i style="height:${n>endD?3:Math.max(3,v/dmx*100)}%"></i><small>${n===1||n%5===0?n:''}</small></div>`).join('')}</div></section>
+   <div class="stats"><div>${IC.cash}<span>Lucro bruto no mês</span><b>${brl(fat)}</b>${tr(fat,fp)}</div><div>${IC.target}<span>Meta</span><b>${brl(mt.loja)}</b></div><div>${IC.warn}<span>${falta?'Falta':'Passamos da meta em'}</span><b>${brl(falta||fat-mt.loja)}</b>${cur&&falta?`<span class="tvm">${brl(falta/Math.max(1,dRest))}/dia · ${pl(dRest,'dia','dias')}</span>`:''}</div><div>${IC.cal}<span>Vendas no mês</span><b>${vs.length}</b>${tr(vs.length,pv.length)}</div></div>
+   <div class="tch" style="margin-top:.4em">${IC.cart}<h2 style="color:#fff">Lucro bruto por dia</h2></div>
+   <div class="dbar">${days.map(([dd,n,v])=>`<div class="${dd===mxD[0]&&v>0?'mx':''} ${n>endD?'fut':''} ${n<=3?'tl':n>=last-2?'tr2':''}">${dd===mxD[0]&&v>0?`<span class="tip">${showV?(v>=1000?'R$ '+Math.round(v/1000).toLocaleString('pt-BR')+' mil':brl(v)):pl(vs.filter(s=>s.data===dd).length,'venda','vendas')}<span>${fd(dd).slice(0,5)}</span></span>`:''}<i style="height:${n>endD?3:Math.max(3,v/dmx*100)}%"></i><small>${n===1||n%5===0?n:''}</small></div>`).join('')}</div></section>
   <section class="tvc"><div class="tch">${IC.trophy}<h2>Quem está na frente</h2><button class="lnk" data-a="tvBonus">Ver ranking →</button></div>
    ${top.length?`<div class="tpod">${top.map((r,i)=>`<div class="tp r${i+1}">${i===0?crown:''}${ring(U(r.id),Math.round(W*(i?.068:.088)))}<b class="nm">${esc(U(r.id).nome)}</b><span class="tvm">${nvTxt(r)}</span>${badges(r)}${prog(r)}<div class="ped"><span>${i+1}º</span></div></div>`).join('')}</div>`:`<p class="tvq">Quem fecha a primeira venda do mês?</p><div class="team">${L.map(r=>`<div class="tm">${ring(U(r.id),Math.round(W*.06))}<b>${esc(U(r.id).nome.split(' ')[0])}</b>${prog(r)}</div>`).join('')}</div>`}
    ${top.length&&rest2.length?`<ol class="trk">${rest2.map((r,i)=>`<li><span class="pos">${r.n?top.length+i+1+'º':'—'}</span>${avatar(U(r.id),Math.round(W*.03))}<div><b>${esc(U(r.id).nome)}</b> <span class="tvm">· ${r.n?nvTxt(r):'ainda sem venda'}</span>${badges(r)}${prog(r)}</div></li>`).join('')}</ol>`:''}</section>
@@ -1143,7 +1145,7 @@ function mTvCfg(){
 }
 function mMetas(m){
  const mt=meta(m),P=S.users.filter(u=>u.ativo&&!u.bot&&u.perfil!=='Avaliador'||mt.pess?.[u.id]);
- openM('Metas de '+mName(m),`<form id="mf"><div class="fg">${inp('loja','Meta da loja: faturamento em vendas (R$)',mt.loja||'',1,'number','min="0" step="1000"')}</div>
+ openM('Metas de '+mName(m),`<form id="mf"><div class="fg">${inp('loja','Meta da loja: lucro bruto no mês (R$) · margem das vendas + serviços',mt.loja||'',1,'number','min="0" step="1000"')}</div>
  <h3>Metas pessoais de bonificação (R$ no mês)</h3><p class="mut">Quanto cada pessoa quer receber de bonificação no mês: agendamento, negociação e comissões de serviços.</p><div class="fg">${P.map(u=>inp('p_'+u.id,esc(u.nome)+' · '+u.perfil,mt.pess?.[u.id]||'',0,'number','min="0" step="50" placeholder="sem meta"')).join('')}</div>
  <label class="ck" style="margin-top:12px"><input type="checkbox" name="pad" checked> Usar também como padrão para os próximos meses</label>
  <label class="ck"><input type="checkbox" name="tvVal" ${S.tvVal?'checked':''}> Mostrar valores individuais em R$ na TV</label><p class="mut">Desligado, a TV mostra as metas pessoais só em porcentagem e não mostra o valor das vendas, para manter cada faturamento privado.</p>${foot('Salvar metas')}</form>`,f=>{
