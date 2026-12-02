@@ -382,6 +382,8 @@ html{scrollbar-width:thin;scrollbar-color:#2a3446 transparent}*{scrollbar-width:
 .g2>.chart{display:flex;flex-direction:column}.g2>.chart .gb{flex:1;min-height:230px;height:auto}
 #comiss,#cfg-func,#cfg-tipos,#cfg-loja{scroll-margin-top:72px}#comiss h3{margin:18px 0 8px}
 .rin{display:inline-flex;gap:6px;align-items:center}.rin select{width:auto;min-width:92px}.rin input{width:100px;text-align:right}.ctab td{vertical-align:middle}.ctab select{width:auto;max-width:220px}
+.cvt{display:grid}.cvh,.cvr{display:grid;grid-template-columns:minmax(150px,1.2fr) 70px 150px 170px minmax(180px,1.6fr);gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #1f2937}.cvh{font-size:12.5px;color:var(--mut);font-weight:600;padding-top:0}.cvr:last-child{border:0}.cvr>span:first-child{display:flex;align-items:center;gap:8px}.cvr i{width:10px;height:10px;border-radius:3px;display:inline-block}.cvr small{font-size:12px}.cvb{display:flex;align-items:center;gap:10px}.cvb .wft{flex:1;height:12px}.cvb b{font-size:18px;min-width:46px;text-align:right;color:#fff}
+@media(max-width:900px){.cvh{display:none}.cvr{grid-template-columns:1fr 1fr;row-gap:6px}.cvr .cvb{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="app">
@@ -853,7 +855,7 @@ const contasPagar=()=>[...S.desp.filter(x=>!x.pago).map(x=>({k:'d',id:x.id,data:
 const agFeitos=dt=>S.hist.filter(e=>(e.step==='lead'||e.step==='imp')&&e.ts.startsWith(dt)&&(!e.aid||S.agenda.some(a=>a.id===e.aid))).map(e=>e.step==='imp'?{...e,u:S.agenda.find(a=>a.id===e.aid)?.por||e.u}:e);
 const leadDate=a=>(a.criado||'').slice(0,10)||S.hist.find(e=>e.step==='lead'&&e.aid===a.id)?.ts.slice(0,10)||a.data;
 function leadsR(r){
- const L=S.agenda.filter(a=>!a.remarcadoDe&&inR(leadDate(a),r)).map(a=>{let x=a,n=0;while(x.status==='remarcado'&&x.novo){const nx=S.agenda.find(y=>y.id===x.novo);if(!nx)break;x=nx;n++}const st=x.status==='aguardando'?(x.data<TODAY?'semd':'agend'):x.status;return{a,f:x,rem:n,st,vend:!!(x.vid&&V(x.vid)?.status==='Vendido')}});
+ const L=S.agenda.filter(a=>!a.remarcadoDe&&inR(leadDate(a),r)).map(a=>{let x=a,n=0;while(x.status==='remarcado'&&x.novo){const nx=S.agenda.find(y=>y.id===x.novo);if(!nx)break;x=nx;n++}const st=x.status==='aguardando'?(x.data<TODAY?'semd':'agend'):x.status;const vend=!!(x.vid&&V(x.vid)?.status==='Vendido'),serv=S.prods.some(p=>p.aid&&(p.aid===a.id||p.aid===x.id)||(x.vid&&p.vid===x.vid));return{a,f:x,rem:n,st,vend,serv,conv:vend||serv}});
  const R=S.agenda.filter(a=>inR(a.data,r));
  return{L,semD:S.agenda.filter(a=>a.status==='aguardando'&&a.data<TODAY).length,falt:R.filter(a=>a.status==='faltou'),remc:R.filter(a=>a.status==='remarcado'),canc:R.filter(a=>a.status==='cancelado')};
 }
@@ -881,7 +883,7 @@ dashboard(){
  const hoje=S.agenda.filter(a=>a.data===TODAY&&['aguardando','realizado','faltou'].includes(a.status)).sort(byDH);
  const CP2=contasPagar(),venc2=CP2.filter(x=>x.data<TODAY),prox=CP2.filter(x=>x.data>=TODAY&&x.data<=addD(TODAY,7)),receb=S.prods.filter(p=>!p.pago);
  const LD=leadsR(r),rp=prevRange(r),FP=finR(rp),PL=leadsR(rp).L;
- const L=LD.L,n=k=>L.filter(x=>x.st===k).length,pn=k=>PL.filter(x=>x.st===k).length,comp=n('realizado'),falt=n('faltou'),canc=n('cancelado'),dec=comp+falt,remL=L.filter(x=>x.rem>0).length,vend=L.filter(x=>x.vend).length,agd=n('agend');
+ const L=LD.L,n=k=>L.filter(x=>x.st===k).length,pn=k=>PL.filter(x=>x.st===k).length,comp=n('realizado'),falt=n('faltou'),canc=n('cancelado'),dec=comp+falt,remL=L.filter(x=>x.rem>0).length,vend=L.filter(x=>x.conv).length,agd=n('agend');
  const meus=[...bonusRows(F.vs),...servRows(F.ps)].filter(x=>x.u===me().id),minhasV=[...F.vs.filter(s=>s.vend===me().id),...F.ps.filter(p=>(p.neg||p.vend)===me().id)];
  const cu=DP.startsWith('c:')?DP.slice(2).split('|'):['',''];
  const pc=(a,b)=>b?Math.round(a/b*100)+'%':'—';
@@ -906,10 +908,12 @@ dashboard(){
  const fun=[['Leads agendados',L.length,'#8b5cf6'],['Já tiveram a avaliação',dec,'#6366f1'],['Compareceram',comp,'#10b981'],['Viraram venda',vend,'#ec4899']],fmx=Math.max(1,L.length);
  const mf={};LD.falt.forEach(a=>mf[a.motivo||'Não informado']=(mf[a.motivo||'Não informado']||0)+1);const mfr=Object.entries(mf).sort((a,b)=>b[1]-a[1]).slice(0,5);
  const leadSec=sec('sec-leads','users','purple','Leads e agenda','Leads cadastrados no período, acompanhados até o último desfecho','<a class="btn sm" href="#agenda">Abrir agenda</a>',`
-  <div class="mrow">${ms('Leads agendados',L.length,trend(L.length,PL.length),`${agd} ainda vão acontecer`)}${ms('Presença',pc(comp,dec),trend(comp,pn('realizado')),`${comp} vieram · ${falt} faltaram`)}${ms('Remarcaram ou cancelaram',remL+canc,'',`${remL} remarcaram · ${canc} cancelaram`)}${ms('Viraram venda',vend,trend(vend,PL.filter(x=>x.vend).length),`${pc(vend,comp)} de quem veio`)}${ms('Visitas sem registro',LD.semD,'','data passou e nada foi marcado',LD.semD?'neg':'')}</div>
+  <div class="mrow">${ms('Leads agendados',L.length,trend(L.length,PL.length),`${agd} ainda vão acontecer`)}${ms('Presença',pc(comp,dec),trend(comp,pn('realizado')),`${comp} vieram · ${falt} faltaram`)}${ms('Remarcaram ou cancelaram',remL+canc,'',`${remL} remarcaram · ${canc} cancelaram`)}${ms('Viraram venda',vend,trend(vend,PL.filter(x=>x.conv).length),`${pc(vend,comp)} de quem veio · carro ou serviço`)}${ms('Visitas sem registro',LD.semD,'','data passou e nada foi marcado',LD.semD?'neg':'')}</div>
   <div class="g3"><div class="chart"><h3>Funil de conversão</h3><div class="fun">${fun.map(([k,v,c],i)=>`<div class="fr"><div class="ft" style="width:${Math.max(8,v/fmx*100).toFixed(1)}%;background:${c}">${v}</div><span>${k}${i?` <em>${pc(v,fun[i-1][1])}</em>`:''}</span></div>`).join('')}</div></div>
   <div class="chart"><h3>Tipo de lead</h3><div class="dn"><svg viewBox="0 0 120 120" aria-hidden="true">${donut}<text x="60" y="58" text-anchor="middle" class="dnv">${tt}</text><text x="60" y="74" text-anchor="middle" class="dnl">leads</text></svg><ul>${tipos.map(([c,v,col])=>`<li><i style="background:${col}"></i>${c}<b>${v}</b><span>${pc(v,tt)}</span></li>`).join('')}</ul></div></div>
   <div class="chart"><h3>Por que não compareceram</h3>${hb(mfr.map(([k,v])=>[k,v,`${v} · ${pc(v,LD.falt.length)}`]),Math.max(1,...mfr.map(x=>x[1])),'#ef4444')}</div></div>
+  <div class="chart" style="margin-top:14px"><div class="cht"><h3>Conversão por tipo de lead</h3><span class="mut">quantos leads viraram venda de carro ou serviço</span></div>
+  <div class="cvt"><div class="cvh"><span>Tipo</span><span class="n">Leads</span><span class="n">Compareceram</span><span class="n">Viraram venda</span><span>Taxa de conversão</span></div>${tipos.map(([c,v,col])=>{const X=L.filter(x=>(x.a.canal||'Receptivo')===c),cp=X.filter(x=>x.st==='realizado').length,dc=X.filter(x=>x.st==='realizado'||x.st==='faltou').length,cv=X.filter(x=>x.conv).length,tx=X.length?cv/X.length*100:0;return `<div class="cvr"><span><i style="background:${col}"></i><b>${c}</b></span><span class="n">${X.length}</span><span class="n">${cp} <small class="mut">${dc?Math.round(cp/dc*100)+'% presença':''}</small></span><span class="n">${cv} <small class="mut">${cp?Math.round(cv/cp*100)+'% de quem veio':''}</small></span><span class="cvb"><span class="wft"><i style="width:${tx.toFixed(1)}%;background:${col}"></i></span><b>${X.length?Math.round(tx)+'%':'—'}</b></span></div>`}).join('')}</div></div>
   ${evoChart(r)}`);
  const dias=v=>days(v.entrada,TODAY),fx=[['Até 15 dias',0,15],['16 a 30 dias',16,30],['31 a 45 dias',31,45],['46 a 60 dias',46,60],['Mais de 60 dias',61,1e9]].map(([k,a,b])=>[k,at.filter(v=>dias(v)>=a&&dias(v)<=b).length]),fmx2=Math.max(1,...fx.map(x=>x[1]));
  const cats=CATS.map(c=>[c,at.filter(v=>v.cat===c).length]).filter(x=>x[1]),cmx=Math.max(1,...cats.map(x=>x[1]));
