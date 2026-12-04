@@ -143,6 +143,14 @@ module.exports = function startPv({ db, q, DATA, broadcast }) {
       wr('cfg', n); token = null;
       send(res, 200, pub()); return true;
     }
+    if (p === '/api/pv/ativo' && m === 'POST') {
+      if (me.perfil !== 'Admin') { send(res, 403, { error: 'Só o administrador liga ou desliga o robô.' }); return true; }
+      const b = await readJson(), c = cfg();
+      if (b.ativo && (!c.url || !c.user || !c.pass)) { send(res, 400, { error: 'Preencha endereço, usuário e senha e salve antes de ligar.' }); return true; }
+      wr('cfg', { ...c, ativo: !!b.ativo, desde: c.desde || today() });
+      if (b.ativo) rodar('auto');
+      send(res, 200, pub()); return true;
+    }
     if (p === '/api/pv/run' && m === 'POST') { await rodar('manual'); send(res, 200, pub()); return true; }
     send(res, 404, { error: 'Não encontrado.' }); return true;
   };
