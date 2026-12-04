@@ -90,6 +90,7 @@ function broadcast(msg) {
   for (const s of streams) { try { s.res.write(data); } catch { streams.delete(s); } }
 }
 setInterval(() => { for (const s of streams) { try { s.res.write(': ping\n\n'); } catch { streams.delete(s); } } }, 25000).unref();
+const pvRoute = require('./pv')({ db, q, DATA, broadcast });
 setInterval(() => q.oldSess.run(new Date(Date.now() - 30 * 864e5).toISOString()), 3600e3).unref();
 
 // ---------- limite de tentativas de login ----------
@@ -132,6 +133,7 @@ async function api(req, res, url) {
   const me = W.u;
 
   if (p === '/api/me') return send(res, 200, { me: me.id });
+  if (await pvRoute(p, m, me, () => readJson(req), send, res)) return;
 
   if (p === '/api/state' && m === 'GET') {
     const st = {}; COLLS.forEach(c => st[c] = []);
