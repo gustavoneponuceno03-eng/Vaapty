@@ -91,6 +91,19 @@ function broadcast(msg) {
 }
 setInterval(() => { for (const s of streams) { try { s.res.write(': ping\n\n'); } catch { streams.delete(s); } } }, 25000).unref();
 const pvRoute = require('./pv')({ db, q, DATA, broadcast });
+// ---- backup: cópia diária do banco (fica 30 dias) + baixar e restaurar pelo administrador ----
+const BK = process.env.BACKUP_DIR || path.join(DATA, 'backups');
+fs.mkdirSync(BK, { recursive: true });
+function fazerBackup(tag) {
+  const nome = `vaapty-${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 16).replace(/[:T]/g, '-')}${tag ? '-' + tag : ''}.db`, alvo = path.join(BK, nome);
+  try { if (fs.existsSync(alvo)) fs.unlinkSync(alvo); db.exec(`VACUUM INTO '${alvo.replace(/'/g, "''")}'`);
+    const L = fs.readdirSync(BK).filter(f => /^vaapty-.*\.db$/.test(f)).sort(); while (L.length > 30) fs.unlinkSync(path.join(BK, L.shift()));
+    console.log('Backup salvo em', alvo); return alvo; } catch (e) { console.error('Falha no backup:', e.message); return null; }
+}
+setTimeout(() => fazerBackup('inicio'), 30e3).unref();
+setInterval(() => fazerBackup(), 24 * 3600e3).unref();
+function estadoJson() { const st = {}; for (const c of COLLS) st[c] = []; for (const r of q.docs.all()) if (st[r.coll]) st[r.coll].push(JSON.parse(r.json)); for (const r of q.singles.all()) st[r.k] = JSON.parse(r.json); return st; }
+
 setInterval(() => q.oldSess.run(new Date(Date.now() - 30 * 864e5).toISOString()), 3600e3).unref();
 
 // ---------- limite de tentativas de login ----------
@@ -134,6 +147,33 @@ async function api(req, res, url) {
 
   if (p === '/api/me') return send(res, 200, { me: me.id });
   if (await pvRoute(p, m, me, () => readJson(req), send, res)) return;
+  if (p === '/api/backup' && m === 'GET') {
+    if (me.perfil !== 'Admin') return send(res, 403, { error: 'Só o administrador baixa o backup.' });
+    const body = JSON.stringify({ geradoEm: new Date().toISOString(), state: estadoJson() });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="vaapty-backup-${new Date().toISOString().slice(0, 10)}.json"`, 'Cache-Control': 'no-store' });
+    return res.end(body);
+  }
+  if (p === '/api/restore' && m === 'POST') {
+    if (me.perfil !== 'Admin') return send(res, 403, { error: 'Só o administrador restaura backup.' });
+    const b = await readJson(req); const st = b && (b.state || b);
+    if (!st || typeof st !== 'object') return send(res, 400, { error: 'Arquivo de backup inválido.' });
+    fazerBackup('antes-de-restaurar');
+    const now = new Date().toISOString(); let n = 0, ign = 0;
+    db.exec('BEGIN');
+    try {
+      for (const c of COLLS) for (const d of (Array.isArray(st[c]) ? st[c] : [])) {
+        if (!d || typeof d.id !== 'string' || !d.id) { ign++; continue; }
+        if (c === 'users' && d.id === me.id) { ign++; continue; } // não sobrescreve quem está restaurando
+        if (c === 'users' && d.perfil === 'Admin' && q.docs.all().some(r => r.coll === 'users' && JSON.parse(r.json).email === d.email && JSON.parse(r.json).id !== d.id)) { ign++; continue; }
+        if (d.u === '__ADMIN__') d.u = me.id; if (d.por === '__ADMIN__') d.por = me.id;
+        q.upDoc.run(c, d.id, JSON.stringify(d), now); n++;
+      }
+      for (const k of SINGLES) if (st[k] !== undefined && st[k] !== null) q.upSingle.run(k, JSON.stringify(st[k]), now);
+      db.exec('COMMIT');
+    } catch (e) { db.exec('ROLLBACK'); return send(res, 500, { error: 'Falha ao restaurar: ' + e.message }); }
+    broadcast({ reload: true });
+    return send(res, 200, { ok: true, registros: n, ignorados: ign });
+  }
 
   if (p === '/api/state' && m === 'GET') {
     const st = {}; COLLS.forEach(c => st[c] = []);
