@@ -278,12 +278,14 @@ const server = http.createServer(async (req, res) => {
     if (mf) {
       if (!who(req)) return send(res, 401, 'Faça login para ver este arquivo.');
       const f = q.file.get(mf[1]); if (!f) return send(res, 404, 'Arquivo não encontrado.');
+      const fp = path.join(FILES, f.id);
+      if (!fs.existsSync(fp)) return send(res, 404, 'Arquivo não encontrado neste servidor.');
       res.writeHead(200, { ...SEC, 'Content-Type': f.ct, 'Content-Length': f.size, 'Cache-Control': 'private, max-age=86400', 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(f.name)}`, 'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox" });
-      return fs.createReadStream(path.join(FILES, f.id)).pipe(res);
+      const st = fs.createReadStream(fp); st.on('error', () => { if (!res.headersSent) res.writeHead(404); res.end(); }); return st.pipe(res);
     }
     if (url.pathname === '/' || url.pathname === '/index.html') {
       res.writeHead(200, { ...SEC, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
-      return fs.createReadStream(path.join(PUB, 'index.html')).pipe(res);
+      { const st = fs.createReadStream(path.join(PUB, 'index.html')); st.on('error', () => { if (!res.headersSent) res.writeHead(500); res.end(); }); return st.pipe(res); }
     }
     if (url.pathname === '/health') return send(res, 200, { ok: true });
     if (url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
@@ -293,4 +295,6 @@ const server = http.createServer(async (req, res) => {
     if (!e.code) console.error(e);
   }
 });
+process.on('uncaughtException', e => console.error('Erro inesperado (o sistema continua no ar):', e && e.message));
+process.on('unhandledRejection', e => console.error('Erro inesperado (o sistema continua no ar):', e && e.message));
 server.listen(PORT, () => console.log(`Vaapty no ar na porta ${PORT}`));
