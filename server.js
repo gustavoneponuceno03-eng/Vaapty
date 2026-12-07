@@ -98,6 +98,8 @@ function fazerBackup(tag) {
   const nome = `vaapty-${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 16).replace(/[:T]/g, '-')}${tag ? '-' + tag : ''}.db`, alvo = path.join(BK, nome);
   try { if (fs.existsSync(alvo)) fs.unlinkSync(alvo); db.exec(`VACUUM INTO '${alvo.replace(/'/g, "''")}'`);
     const L = fs.readdirSync(BK).filter(f => /^vaapty-.*\.db$/.test(f)).sort(); while (L.length > 30) fs.unlinkSync(path.join(BK, L.shift()));
+    // fotos e documentos: copia para a pasta de backup só os que ainda não estão lá
+    try { const FD = path.join(DATA, 'files'), BF = path.join(BK, 'files'); if (fs.existsSync(FD)) { fs.mkdirSync(BF, { recursive: true }); for (const f of fs.readdirSync(FD)) { const d = path.join(BF, f); if (!fs.existsSync(d)) fs.copyFileSync(path.join(FD, f), d); } } } catch (e) { console.error('Falha ao copiar fotos para o backup:', e.message); }
     console.log('Backup salvo em', alvo); return alvo; } catch (e) { console.error('Falha no backup:', e.message); return null; }
 }
 setTimeout(() => fazerBackup('inicio'), 30e3).unref();
