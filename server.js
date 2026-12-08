@@ -97,12 +97,14 @@ fs.mkdirSync(BK, { recursive: true });
 function fazerBackup(tag) {
   const nome = `vaapty-${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 16).replace(/[:T]/g, '-')}${tag ? '-' + tag : ''}.db`, alvo = path.join(BK, nome);
   try { if (fs.existsSync(alvo)) fs.unlinkSync(alvo); db.exec(`VACUUM INTO '${alvo.replace(/'/g, "''")}'`);
-    const L = fs.readdirSync(BK).filter(f => /^vaapty-.*\.db$/.test(f)).sort(); while (L.length > 30) fs.unlinkSync(path.join(BK, L.shift()));
+    const L = fs.readdirSync(BK).filter(f => /^vaapty-.*\.db$/.test(f)).sort(), dia = f => f.slice(7, 17), keep = new Set(L.slice(-10)); const vistos = new Set(); for (const f of [...L].reverse()) if (!vistos.has(dia(f))) { vistos.add(dia(f)); if (vistos.size <= 30) keep.add(f); } for (const f of L) if (!keep.has(f)) fs.unlinkSync(path.join(BK, f));
     // fotos e documentos: copia para a pasta de backup só os que ainda não estão lá
     try { const FD = path.join(DATA, 'files'), BF = path.join(BK, 'files'); if (fs.existsSync(FD)) { fs.mkdirSync(BF, { recursive: true }); for (const f of fs.readdirSync(FD)) { const d = path.join(BF, f); if (!fs.existsSync(d)) fs.copyFileSync(path.join(FD, f), d); } } } catch (e) { console.error('Falha ao copiar fotos para o backup:', e.message); }
     console.log('Backup salvo em', alvo); return alvo; } catch (e) { console.error('Falha no backup:', e.message); return null; }
 }
-setTimeout(() => fazerBackup('inicio'), 30e3).unref();
+setTimeout(() => { // ao ligar: só faz backup se o último tiver mais de 6 horas (evita encher a pasta se o sistema reiniciar várias vezes)
+  try { const L = fs.readdirSync(BK).filter(f => /^vaapty-.*\.db$/.test(f)).map(f => fs.statSync(path.join(BK, f)).mtimeMs); if (L.length && Date.now() - Math.max(...L) < 6 * 3600e3) return; } catch { }
+  fazerBackup('inicio'); }, 30e3).unref();
 setInterval(() => fazerBackup(), 24 * 3600e3).unref();
 function estadoJson() { const st = {}; for (const c of COLLS) st[c] = []; for (const r of q.docs.all()) if (st[r.coll]) st[r.coll].push(JSON.parse(r.json)); for (const r of q.singles.all()) st[r.k] = JSON.parse(r.json); return st; }
 
