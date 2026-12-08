@@ -299,4 +299,10 @@ const server = http.createServer(async (req, res) => {
 });
 process.on('uncaughtException', e => console.error('Erro inesperado (o sistema continua no ar):', e && e.message));
 process.on('unhandledRejection', e => console.error('Erro inesperado (o sistema continua no ar):', e && e.message));
+server.on('error', e => {
+  if (e && e.code === 'EADDRINUSE') {
+    console.error(`\n  A porta ${PORT} ja esta em uso: o Vaapty ja esta aberto em outra janela deste computador.\n  Feche TODAS as janelas pretas do Vaapty e abra so uma.\n  Tentando de novo em 30 segundos...`);
+    setTimeout(() => server.listen(PORT), 30e3);
+  } else console.error('Erro no servidor:', e && e.message);
+});
 server.listen(PORT, () => console.log(`Vaapty no ar na porta ${PORT}`));
