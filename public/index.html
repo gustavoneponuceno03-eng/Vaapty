@@ -585,7 +585,8 @@ async function boot(){
  if(!r.ok){$('#main').innerHTML='<p class="empty">Não foi possível carregar os dados. Recarregue a página.</p>';return}
  S=j.state;S.me=j.me;snap();normalize();hideLogin();connectES();go();
 }
-async function reload(){const {r,j}=await getJ('/api/state');if(r.status===401)return showLogin(false);if(!r.ok)return;S=j.state;S.me=j.me;snap();normalize();if(TV)tvRender();else render()}
+let RLP=false;
+async function reload(){if(!TV&&$('#ov').classList.contains('on')){RLP=true;return}RLP=false;const {r,j}=await getJ('/api/state');if(r.status===401)return showLogin(false);if(!r.ok)return;S=j.state;S.me=j.me;snap();normalize();if(TV)tvRender();else render()}
 function connectES(){if(ES)ES.close();ES=new EventSource('/api/events');let was=false;ES.onopen=()=>{if(was)reload();was=true};ES.onmessage=e=>{try{applyRemote(JSON.parse(e.data))}catch(x){}};ES.onerror=()=>{if(ES&&ES.readyState===2)setTimeout(()=>{if(S)connectES()},5000)}}
 /* virada do dia: a página (principalmente a TV) pode ficar aberta por dias */
 setInterval(()=>{const n=d(0);if(n===TODAY||!S)return;const om=TODAY.slice(0,7),TODAY_OLD=TODAY;TODAY=n;if(BM===om)BM=n.slice(0,7);if(FM===om)FM=n.slice(0,7);if(AGD===TODAY_OLD)AGD=n;if(TV&&TV.m===om)TV.m=n.slice(0,7);if(TV)tvRender();else render()},30000);
@@ -594,7 +595,7 @@ setInterval(()=>{if(TV&&S&&document.visibilityState!=='hidden')reload()},300000)
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S)reload()});
 function applyRemote(m){
  if(!S||m.from===CLIENT)return;if(m.reload){reload();return}const novas=[];
- Object.entries(m.up||{}).forEach(([c,recs])=>{const L=LAST[c]||(LAST[c]={});recs.forEach(r=>{const i=S[c].findIndex(x=>x.id===r.id);if(c==='vendas'&&i<0)novas.push(r);if(i<0)S[c].push(r);else S[c][i]=r;L[r.id]=JSON.stringify(r)})});
+ Object.entries(m.up||{}).forEach(([c,recs])=>{const L=LAST[c]||(LAST[c]={});recs.forEach(r=>{const i=S[c].findIndex(x=>x.id===r.id);if(c==='vendas'&&i<0)novas.push(r);if(i<0)S[c].push(r);else{const o=S[c][i];Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,r)}L[r.id]=JSON.stringify(r)})});
  Object.entries(m.del||{}).forEach(([c,ids])=>{S[c]=S[c].filter(x=>!ids.includes(x.id));ids.forEach(id=>{if(LAST[c])delete LAST[c][id]})});
  Object.entries(m.one||{}).forEach(([k,v])=>{S[k]=v;LAST.one[k]=JSON.stringify(v)});
  if(!S.users.some(u=>u.id===S.me&&u.ativo)){return showLogin(false)}
@@ -716,7 +717,7 @@ function render(){
 }
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),3200)};
 function openM(title,html,onSub){MS=onSub;$('#md').innerHTML=`<h2><span>${title}</span><button class="btn sm" data-a="close" aria-label="Fechar">Fechar</button></h2>${html}`;$('#ov').classList.add('on');setTimeout(()=>$('#md').querySelector('input:not([type=hidden]),select,textarea,button.p')?.focus(),30)}
-const closeM=()=>{$('#ov').classList.remove('on');$('#md').innerHTML='';MS=null;REOPEN=null;if(PENDING&&S){PENDING=false;setTimeout(render,0)}};
+const closeM=()=>{$('#ov').classList.remove('on');$('#md').innerHTML='';MS=null;REOPEN=null;if(RLP){RLP=false;setTimeout(async()=>{clearTimeout(save._t);await pushSync();reload()},0)}if(PENDING&&S){PENDING=false;setTimeout(render,0)}};
 const err=m=>{const e=$('#merr');if(e)e.textContent=m;return false};
 const inp=(n,l,v='',req,type='text',x='')=>`<label>${l}${req?' *':''}<input name="${n}" type="${type}" value="${esc(v)}" ${req?'required':''} ${x}></label>`;
 const sel=(n,l,o,v,suf='',x='')=>`<label>${l}<select name="${n}" ${x}>${o.map(q=>{const[val,txt]=Array.isArray(q)?q:[q,q];return `<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(txt)}${suf}</option>`}).join('')}</select></label>`;
