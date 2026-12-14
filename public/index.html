@@ -1679,8 +1679,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeM()});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&!TV){e.preventDefault();$('#gs').focus();return}if(e.key!=='Escape')return;if($('#ov').classList.contains('on'))closeM();else if(TV)tvClose()});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&TV)tvIdle()});
+
+/* números no padrão brasileiro: aceita 13.000 · 13.000,50 · R$ 13000 · 1,5 */
+const parseNum=t=>{let x=String(t??'').replace(/r\$|km|%|\s/gi,'');if(!x)return '';const neg=x[0]==='-';x=x.replace(/^[-+]/,'');if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');else if(x.includes('.')){const P=x.split('.');if(P.length>2||(P[0]!=='0'&&P.slice(1).every(q=>q.length===3)))x=P.join('')}x=x.replace(/[^0-9.]/g,'');const n=parseFloat(x);return isNaN(n)?'':String(neg?-n:n)};
+function numFix(r){(r.matches&&r.matches('input[type=number]')?[r]:[]).concat([...(r.querySelectorAll?r.querySelectorAll('input[type=number]'):[])]).forEach(el=>{el.type='text';el.inputMode='decimal';el.dataset.num='1';el.autocomplete='off'})}
+new MutationObserver(L=>L.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)numFix(n)}))).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener('focusout',e=>{const el=e.target;if(!el.dataset||!el.dataset.num)return;const v=parseNum(el.value);if(v!==el.value){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}});
 document.addEventListener('submit',async e=>{
- const f=e.target;e.preventDefault();
+ const f=e.target;e.preventDefault();f.querySelectorAll&&f.querySelectorAll('[data-num]').forEach(el=>{el.value=parseNum(el.value)});
  if(f.id==='lgF'){doLogin(f);return}
  if(f.id==='pvF'){const x=new FormData(f),b={url:x.get('url'),user:x.get('user'),pass:x.get('pass')||'',bot:x.get('bot'),desde:x.get('desde'),lojaId:x.get('lojaId'),ativo:!!x.get('ativo')};const {r,j}=await getJ('/api/pv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});if(!r.ok){toast(j.error||'Não foi possível salvar.');return}pvDraw(j);toast(b.ativo?'Robô salvo e ligado. Testando a busca…':'Robô salvo (desligado).');if(b.ativo)ACT.pvRun();return}
  if(f.id==='gsF'){SQ=$('#gs').value;$('#gs').value='';if(location.hash==='#pesquisa')render();else location.hash='pesquisa';setTimeout(()=>{const x=$('#sq');if(x){x.focus();x.setSelectionRange(x.value.length,x.value.length)}},60);return}
