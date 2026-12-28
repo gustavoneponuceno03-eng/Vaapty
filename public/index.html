@@ -1086,7 +1086,7 @@ VIEWS.produtos=()=>{
 const AVC=['#2e5f9e','#a8551b','#3f6b4a','#d6127e','#6b4a33','#4b5d67'];
 const ini=n=>String(n||'?').split(' ').filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase();
 function avatar(u,sz){if(!u)return '';const st=`width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.36)}px`;return okImg(u.foto)?`<img class="av" src="${u.foto}" alt="Foto de ${esc(u.nome)}" style="${st}">`:`<span class="av" style="${st};background:${AVC[[...u.id].reduce((a,c)=>a+c.charCodeAt(0),0)%AVC.length]}" aria-hidden="true">${esc(ini(u.nome))}</span>`}
-/* ranking: ordem por faturamento das vendas que a pessoa negociou; valores só para o próprio usuário */
+/* ranking: ordem por lucro bruto (meio a meio entre agendou e fechou); valores só para o próprio usuário */
 /* vendas do mês: veículos + serviços, creditados a quem negociou */
 const vItems=m=>[...S.vendas.filter(s=>s.data.startsWith(m)).map(s=>({k:'v',id:s.id,u:s.vend,valor:s.valor,mg:lucro(s),data:s.data,s})),...S.prods.filter(p=>p.data.startsWith(m)).map(p=>({k:'p',id:p.id,u:p.neg||p.vend,valor:p.valor,mg:mgP(p),data:p.data,p}))];
 /* meta da loja = lucro bruto: margem das vendas (valor vendido − valor do proprietário) + margem dos serviços (valor − custo) */
@@ -1094,11 +1094,12 @@ const brutoM=m=>sum(vItems(m),'mg');
 const nvTxt=r=>!r.ns?pl(r.nc,'venda','vendas'):!r.nc?pl(r.ns,'serviço','serviços'):`${pl(r.nc,'carro','carros')} · ${pl(r.ns,'serviço','serviços')}`;
 function ranking(m){
  const vs=S.vendas.filter(s=>s.data.startsWith(m)),R={},bon={};
- const get=id=>R[id]||(R[id]={id,n:0,nc:0,ns:0,fat:0});
+ const get=id=>R[id]||(R[id]={id,n:0,nc:0,ns:0,fat:0,lb:0});
  S.users.filter(u=>u.ativo&&u.perfil==='Vendedor').forEach(u=>get(u.id));
- vItems(m).forEach(x=>{if(!x.u)return;const r=get(x.u);r.n++;x.k==='v'?r.nc++:r.ns++;r.fat+=x.valor});
+ const VD=new Set(S.users.filter(u=>u.ativo&&u.perfil==='Vendedor'&&!u.bot).map(u=>u.id));
+ vItems(m).forEach(x=>{if(!x.u)return;const r=get(x.u);r.n++;x.k==='v'?r.nc++:r.ns++;r.fat+=x.valor;const ag=x.k==='v'?x.s.agPor:x.p.pre;if(ag&&ag!==x.u&&VD.has(ag)){r.lb+=x.mg/2;get(ag).lb+=x.mg/2}else r.lb+=x.mg});
  [...bonusRows(vs),...servRows(S.prods.filter(p=>p.data.startsWith(m)))].forEach(r=>bon[r.u]=(bon[r.u]||0)+r.valor);
- return {bon,L:Object.values(R).filter(r=>S.users.some(u=>u.id===r.id)).sort((a,b)=>b.fat-a.fat||b.n-a.n||(S.users.find(u=>u.id===a.id).nome).localeCompare(S.users.find(u=>u.id===b.id).nome))};
+ return {bon,L:Object.values(R).filter(r=>S.users.some(u=>u.id===r.id)).sort((a,b)=>b.lb-a.lb||b.n-a.n||(S.users.find(u=>u.id===a.id).nome).localeCompare(S.users.find(u=>u.id===b.id).nome))};
 }
 function metaCard(m){
  const mt=meta(m),fat=brutoM(m),p=mt.loja?fat/mt.loja*100:0;
@@ -1111,10 +1112,10 @@ function vAgRank(m){
 }
 function vRank(m){
  const {L,bon}=ranking(m),meId=me().id,U=id=>S.users.find(x=>x.id===id),top=L.filter(r=>r.n>0).slice(0,3),rest2=L.slice(top.length),myI=L.findIndex(r=>r.id===meId);
- const fin=FIN(),valAdm=r=>{const g=meta(m).pess?.[r.id];return `<div class="rv"><span>Faturamento</span><b>${brl(r.fat)}</b><span>Bonificação</span><b>${brl(bon[r.id]||0)}</b>${g?`<span>Meta de bonificação</span><b>${Math.floor((bon[r.id]||0)/g*100)}%</b>`:''}</div><button class="btn sm" data-a="bUser" data-id="${r.id}">Ver bonificações</button>`};
- const val=(r,short)=>fin&&r.id!==meId?valAdm(r):r.id===meId?`<div class="rv"><span>Seu faturamento</span><b>${brl(r.fat)}</b><span>Sua bonificação</span><b>${brl(bon[meId]||0)}</b>${(()=>{const g=meta(m).pess?.[meId];const b=bon[meId]||0;return g?`<span>Sua meta de bonificação</span><b>${Math.floor(b/g*100)}%</b><span>${b>=g?'Passou em':'Faltam'}</span><b>${brl(Math.abs(g-b))}</b>`:''})()}</div>`:`<span class="mut priv">${short?'Valores privados':'Valores visíveis só para '+esc(U(r.id).nome.split(' ')[0])}</span>`;
+ const fin=FIN(),valAdm=r=>{const g=meta(m).pess?.[r.id];return `<div class="rv"><span>Lucro bruto</span><b>${brl(r.lb)}</b><span>Bonificação</span><b>${brl(bon[r.id]||0)}</b>${g?`<span>Meta de bonificação</span><b>${Math.floor((bon[r.id]||0)/g*100)}%</b>`:''}</div><button class="btn sm" data-a="bUser" data-id="${r.id}">Ver bonificações</button>`};
+ const val=(r,short)=>fin&&r.id!==meId?valAdm(r):r.id===meId?`<div class="rv"><span>Seu lucro bruto</span><b>${brl(r.lb)}</b><span>Sua bonificação</span><b>${brl(bon[meId]||0)}</b>${(()=>{const g=meta(m).pess?.[meId];const b=bon[meId]||0;return g?`<span>Sua meta de bonificação</span><b>${Math.floor(b/g*100)}%</b><span>${b>=g?'Passou em':'Faltam'}</span><b>${brl(Math.abs(g-b))}</b>`:''})()}</div>`:`<span class="mut priv">${short?'Valores privados':'Valores visíveis só para '+esc(U(r.id).nome.split(' ')[0])}</span>`;
  const msg=myI<0?'':L[myI].n?`Você está em ${myI+1}º lugar`:'Você ainda não vendeu neste mês';
- return `<section class="card" style="margin-bottom:16px"><div class="top" style="margin-bottom:6px"><div><h2 style="margin:0">Ranking de vendas · ${mName(m)}</h2><p class="mut">Ordem por faturamento gerado nas vendas de carros e serviços que cada pessoa negociou. ${fin?'Como administrador ou gestor, você vê os valores de todos; os vendedores veem só os próprios.':'Cada um vê só os próprios valores.'}</p></div>${msg?`<b class="youare">${msg}</b>`:''}</div>
+ return `<section class="card" style="margin-bottom:16px"><div class="top" style="margin-bottom:6px"><div><h2 style="margin:0">Ranking de vendas · ${mName(m)}</h2><p class="mut">Ordem por lucro bruto (margem) das vendas de carros e serviços. Quando uma pessoa agenda e outra fecha, o lucro é dividido meio a meio; leads da Fernanda IA contam inteiros para quem fechou. ${fin?'Como administrador ou gestor, você vê os valores de todos; os vendedores veem só os próprios.':'Cada um vê só os próprios valores.'}</p></div>${msg?`<b class="youare">${msg}</b>`:''}</div>
  ${top.length?`<div class="pod">${top.map((r,i)=>`<div class="pc p${i+1} ${r.id===meId?'me':''}"><span class="pos">${i+1}º</span>${avatar(U(r.id),i?72:96)}<b>${esc(U(r.id).nome)}</b><span class="mut">${nvTxt(r)}</span>${val(r)}</div>`).join('')}</div>`:'<p class="empty">Ninguém vendeu neste mês ainda.</p>'}
  ${rest2.length?`<ol class="rk">${rest2.map((r,i)=>`<li class="${r.id===meId?'me':''}"><span class="pos">${r.n?(top.length+i+1)+'º':'—'}</span>${avatar(U(r.id),44)}<div><b>${esc(U(r.id).nome)}</b><span class="mut">${r.n?nvTxt(r):'sem vendas no mês'}</span></div>${val(r,1)}</li>`).join('')}</ol>`:''}
  ${fin?(()=>{const so=Object.entries(bon).filter(([u,v])=>v>0&&!L.some(r=>r.id===u));return so.length?`<p class="note" style="margin-top:10px">Também têm bonificação neste mês, sem vendas negociadas: ${so.map(([u,v])=>`<a href="#" data-a="bUser" data-id="${u}" style="color:#93c5fd">${esc(uname(u))}</a> (${brl(v)})`).join(', ')}.</p>`:''})():''}
