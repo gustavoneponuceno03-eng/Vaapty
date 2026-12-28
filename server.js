@@ -151,6 +151,27 @@ async function api(req, res, url) {
 
   if (p === '/api/me') return send(res, 200, { me: me.id });
   if (await pvRoute(p, m, me, () => readJson(req), send, res)) return;
+  if (p === '/api/versao' && m === 'GET') {
+    let v = ''; try { v = fs.readFileSync(path.join(__dirname, 'versao.txt'), 'utf8').trim(); } catch { }
+    return send(res, 200, { versao: v || 'desconhecida' });
+  }
+  if (p === '/api/atualizar' && m === 'POST') {
+    if (me.perfil !== 'Admin') return send(res, 403, { error: 'Só o administrador atualiza o sistema.' });
+    const REPO = 'https://raw.githubusercontent.com/gustavoneponuceno03-eng/Vaapty';
+    try {
+      const head = await (await fetch('https://api.github.com/repos/gustavoneponuceno03-eng/Vaapty/commits/main', { headers: { 'User-Agent': 'vaapty', Accept: 'application/vnd.github+json' } })).json();
+      const sha = head && head.sha; if (!/^[0-9a-f]{40}$/.test(sha || '')) throw new Error('não consegui ler a versão no GitHub');
+      const F = [['server.js', 'http.createServer'], ['pv.js', 'module.exports'], ['public/index.html', '<!DOCTYPE html']], got = [];
+      for (const [f, mark] of F) { const r = await fetch(`${REPO}/${sha}/${f}`); const t = r.ok ? await r.text() : ''; if (!t.includes(mark)) throw new Error('download incompleto de ' + f); got.push([f, t]); }
+      try { fazerBackup('antes-de-atualizar'); } catch { }
+      for (const [f, t] of got) { const fp = path.join(__dirname, f), tmp = fp + '.novo'; fs.writeFileSync(tmp, t); fs.renameSync(tmp, fp); }
+      fs.writeFileSync(path.join(__dirname, 'versao.txt'), sha + ' ' + new Date().toISOString());
+      send(res, 200, { ok: true, versao: sha });
+      console.log('Atualizado para ' + sha.slice(0, 7) + '. Reiniciando...');
+      setTimeout(() => process.exit(0), 800);
+      return;
+    } catch (e) { return send(res, 500, { error: 'Falha ao atualizar: ' + e.message }); }
+  }
   if (p === '/api/backup' && m === 'GET') {
     if (me.perfil !== 'Admin') return send(res, 403, { error: 'Só o administrador baixa o backup.' });
     const body = JSON.stringify({ geradoEm: new Date().toISOString(), state: estadoJson() });
