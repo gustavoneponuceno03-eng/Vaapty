@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vaapty — Intermediação de veículos</title>
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="/icone-192.png"><link rel="apple-touch-icon" href="/icone-180.png">
+<meta name="theme-color" content="#0b1220"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Vaapty"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -1758,5 +1760,28 @@ document.addEventListener('input',e=>{const t=e.target;
 window.addEventListener('hashchange',go);
 boot();
 }
+</script>
+<style>
+#appInst{position:fixed;z-index:9999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:460px;margin:auto;display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:#121a2a;color:#fff;border:1px solid #2a3650;box-shadow:0 10px 30px #0007;font:15px/1.35 Inter,system-ui,sans-serif}
+#appInst[hidden]{display:none}#appInst img{width:46px;height:46px;border-radius:11px;flex:none}#appInst div{flex:1}#appInst b{display:block}#appInst span{color:#b4bfd0;font-size:13.5px}
+#appInst button{min-height:44px;border:0;border-radius:11px;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}#appInst .ok{background:#f43f5e;color:#fff;padding:0 16px}#appInst .no{background:none;color:#b4bfd0;width:40px;font-size:20px}
+</style>
+<div id="appInst" role="region" aria-label="Instalar o app" hidden><img src="/icone-192.png" alt=""><div><b>Use o Vaapty como app</b><span id="appTxt">Ícone na tela inicial e tela cheia.</span></div><button class="ok" type="button">Instalar</button><button class="no" type="button" aria-label="Agora não">×</button></div>
+<script>
+/* app no celular: registra o service worker e oferece a instalação */
+(()=>{
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
+ const box=document.getElementById('appInst'),txt=document.getElementById('appTxt'),ok=box.querySelector('.ok'),K='vaapty-inst';
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const cel=matchMedia('(pointer:coarse) and (max-width:900px)').matches,app=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+ let ate=0,ev=null;try{ate=+localStorage.getItem(K)||0}catch{}
+ if(!cel||app)return;
+ const mostra=()=>{if(Date.now()>ate)box.hidden=false};
+ box.querySelector('.no').onclick=()=>{box.hidden=true;ate=Date.now()+14*864e5;try{localStorage.setItem(K,ate)}catch{}};
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;mostra()});
+ addEventListener('appinstalled',()=>{box.hidden=true});
+ ok.onclick=async()=>{if(!ev)return;ev.prompt();await ev.userChoice;ev=null;box.hidden=true};
+ if(ios){ok.hidden=true;ok.style.display='none';txt.textContent='Toque em Compartilhar e depois em "Adicionar à Tela de Início".';mostra()}
+})();
 </script>
 </body></html>
