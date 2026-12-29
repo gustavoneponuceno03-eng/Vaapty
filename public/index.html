@@ -603,7 +603,7 @@ async function boot(){
  const {r,j}=await getJ('/api/state');
  if(r.status===401){const s=await getJ('/api/setup');return showLogin(!!s.j.needed)}
  if(!r.ok){$('#main').innerHTML='<p class="empty">Não foi possível carregar os dados. Recarregue a página.</p>';return}
- S=j.state;S.me=j.me;snap();normalize();hideLogin();connectES();go();avRefaz();abreLink(location.search+location.hash);
+ S=j.state;S.me=j.me;snap();normalize();hideLogin();connectES();go();const lk=location.search;abreLink(lk+location.hash);avRefaz().then(()=>{if(!lk)setTimeout(avConvida,900)});
 }
 let RLP=false;
 async function reload(){if(!TV&&$('#ov').classList.contains('on')){RLP=true;return}RLP=false;const {r,j}=await getJ('/api/state');if(r.status===401)return showLogin(false);if(!r.ok)return;S=j.state;S.me=j.me;snap();normalize();if(TV)tvRender();else render()}
@@ -1694,7 +1694,7 @@ const ACT={close:closeM,jump:id=>{const x=document.getElementById(id);if(x)x.scr
  despPago:mDespPg,
  delDesp:id=>{const x=S.desp.find(y=>y.id===id);mConfirm('Excluir despesa',`Excluir "${esc(x.desc)}" de ${brl(x.valor)}?`,'Excluir',()=>{if(x.gid)S.skip[x.gid+x.venc.slice(0,7)]=1;H('Financeiro','desp',`Despesa excluída: ${x.desc}, ${brl(x.valor)}, vencimento ${fd(x.venc)}.`);S.desp=S.desp.filter(y=>y.id!==id);render();toast('Despesa excluída')})},
  delTipo:id=>{const t=S.tipos.find(x=>x.id===id);mConfirm('Excluir tipo',`Excluir o tipo "${esc(t.nome)}"? Vendas já registradas continuam no histórico.`,'Excluir',()=>{S.tipos=S.tipos.filter(x=>x.id!==id);H('Configurações','cfg',`Tipo de serviço "${t.nome}" excluído.`);render();toast('Tipo excluído')})},
- avisos:()=>mAvisos(),avLiga:()=>avLiga(),avDesliga:()=>avDesliga(),avTeste:()=>avTeste(),desfs:()=>mDesfs(),desf:id=>mDesf(id),senha:id=>mSenha(id),minhaSenha:()=>mSenha(),sair:()=>logout()};
+ avisos:()=>mAvisos(),avLiga:()=>avLiga(),avDesliga:()=>avDesliga(),avTeste:()=>avTeste(),avNao:()=>{avAdia(7);closeM();toast('Quando quiser, é só tocar no sino.')},desfs:()=>mDesfs(),desf:id=>mDesf(id),senha:id=>mSenha(id),minhaSenha:()=>mSenha(),sair:()=>logout()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(f){e.preventDefault();f(b.dataset.id,b)}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeM()});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')&&!TV){e.preventDefault();$('#gs').focus();return}if(e.key!=='Escape')return;if($('#ov').classList.contains('on'))closeM();else if(TV)tvClose()});
@@ -1801,8 +1801,15 @@ async function mAvisos(){
  openM('Notificações',`${topo}<h3>O que você quer receber</h3><div class="avl">${j.tipos.map(t=>`<label><input type="checkbox" data-av="${t.k}" ${t.on?'checked':''}><span><b>${esc(t.nome)}</b><small>${esc(t.txt)}</small></span></label>`).join('')}</div><p class="mut">Os avisos seguem o horário da loja, com uma hora de folga antes e depois.</p>`);
  $('#md').querySelectorAll('[data-av]').forEach(c=>c.onchange=async()=>{const o={};$('#md').querySelectorAll('[data-av]').forEach(x=>o[x.dataset.av]=x.checked);const{r}=await avPost('escolhas',o);if(!r.ok){c.checked=!c.checked;toast('Não foi possível salvar a escolha.')}})
 }
+/* convite: aparece sozinho no celular de quem ainda não ligou */
+const avNK=()=>'vaapty-avisos-nao-'+me().id,avAdia=d=>{try{localStorage.setItem(avNK(),Date.now()+d*864e5)}catch(e){}};
+async function avConvida(){
+ if(!S||TV||AVON||!avOk||Notification.permission==='denied'||!matchMedia('(pointer:coarse) and (max-width:900px)').matches||$('#ov').classList.contains('on'))return;
+ try{if(+localStorage.getItem(avNK())>Date.now())return}catch(e){}
+ const{r,j}=await getJ('/api/push').catch(()=>({r:{}}));if(!r.ok||!S||$('#ov').classList.contains('on'))return;mAvisos.pub=j.pub;
+ openM('Ligar notificações?',`<div class="avc"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9M10 20a2.2 2.2 0 0 0 4 0"/></svg><p>${esc(me().nome.split(' ')[0])}, receba neste celular os avisos da loja: ${j.tipos.some(t=>t.k==='novo')?'agendamento novo, avaliação chegando e venda registrada':'agendamento remarcado, sem desfecho e venda registrada'}.</p><p class="mut">Depois de tocar em Ligar, o celular pergunta de novo. Toque em Permitir.</p></div><div class="dsa um">${btn('Ligar notificações','avLiga','','p')+btn('Agora não','avNao','')}</div>`)}
 async function avLiga(){try{const p=await Notification.requestPermission();if(p!=='granted'){if(p==='denied')mAvisos();return}await avReg(mAvisos.pub);toast('Notificações ligadas neste aparelho');mAvisos()}catch(e){toast(e.message&&/ligar|compatível/.test(e.message)?e.message:'Não foi possível ligar as notificações neste aparelho.')}}
-async function avDesliga(){try{const s=await avSub();if(s){await avPost('desligar',{endpoint:s.endpoint});await s.unsubscribe()}}catch(e){}AVON=false;avGr('');$('.sino')?.classList.remove('on');toast('Notificações desligadas neste aparelho');mAvisos()}
+async function avDesliga(){try{const s=await avSub();if(s){await avPost('desligar',{endpoint:s.endpoint});await s.unsubscribe()}}catch(e){}AVON=false;avGr('');avAdia(3650);$('.sino')?.classList.remove('on');toast('Notificações desligadas neste aparelho');mAvisos()}
 async function avTeste(){const s=await avSub().catch(()=>null);if(!s)return toast('Ligue as notificações de novo.');const{r,j}=await avPost('teste',{endpoint:s.endpoint});toast(r.ok?'Teste enviado. Deve chegar em alguns segundos.':j.error||'O aviso não saiu.')}
 /* toque na notificação: abre a tela ou o agendamento */
 function abreLink(u){const x=new URL(u,location.origin+'/'),ag=x.searchParams.get('ag'),ds=x.searchParams.get('desfecho');if(!S||TV)return;if(location.search)history.replaceState(null,'',location.pathname+location.hash);
@@ -1816,6 +1823,7 @@ boot();
 .dsf{display:flex;width:100%;text-align:left;align-items:center;justify-content:space-between;gap:14px;margin:0 0 16px;padding:12px 16px;border-radius:14px;border:1px solid #f59e0b88;background:#f59e0b1f;color:inherit;font:inherit;cursor:pointer}.dsf.q{border-color:var(--line);background:none}
 .dsf small{display:block;font-size:13px;opacity:.8;margin-top:2px}.dsf{box-sizing:border-box;max-width:100%;white-space:normal}.dsf span{flex:1 1 0;min-width:0}.dsf i{flex:none;width:auto;height:auto;font-style:normal;font-weight:600;white-space:nowrap}
 .dsa{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.dsa .btn{min-height:48px;justify-content:center}
+.dsa.um{grid-template-columns:1fr}.avc{text-align:center}.avc svg{width:54px;height:54px;fill:none;stroke:#f43f5e;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin:4px auto 6px;display:block}.avc p{margin:0 0 8px}body:has(#ov.on) #appInst{display:none}
 .avt{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}.avt p{margin:0}
 .avl label{display:flex;flex-direction:row;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}.avl input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:none;accent-color:#f43f5e}.avl b{display:block;font-size:15px;color:var(--ink,inherit)}.avl small{display:block;font-size:13px;opacity:.75;font-weight:400}
 #appInst{position:fixed;z-index:9999;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:460px;margin:auto;display:flex;gap:12px;align-items:center;padding:12px;border-radius:16px;background:#121a2a;color:#fff;border:1px solid #2a3650;box-shadow:0 10px 30px #0007;font:15px/1.35 Inter,system-ui,sans-serif}
