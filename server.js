@@ -476,7 +476,7 @@ async function pushRota(p, m, W, req, res) {
   }
   if (p === '/api/push/desligar') { pq.delMeu.run(String(b.endpoint || ''), me.id); send(res, 200, { ok: true }); return true; }
   if (p === '/api/push/escolhas') { const o = {}; for (const k of Object.keys(AVISOS)) if (b[k] === false) o[k] = false; pq.upPrefs.run(me.id, JSON.stringify(o)); send(res, 200, { ok: true }); return true; }
-  if (p === '/api/push/teste') { const s = pq.umSub.get(String(b.endpoint || '')); const ok = !!s && s.uid === me.id && await pushEnvia(s, { title: 'Funcionou!', body: `${primeiro(me.nome)}, os avisos do Vaapty vão chegar assim.`, url: '/', tag: 'teste' }); send(res, ok ? 200 : 502, ok ? { ok: true } : { error: 'O aviso não saiu. Desligue e ligue as notificações de novo.' }); return true; }
+  if (p === '/api/push/teste') { const s = pq.umSub.get(String(b.endpoint || '')); const ok = !!s && s.uid === me.id && await pushEnvia(s, { title: 'Funcionou!', body: `${primeiro(me.nome)}, os avisos do Vaapty vão chegar assim.`, url: '/', tag: 'teste' }); send(res, ok ? 200 : 502, ok ? { ok: true } : { error: 'O aviso não saiu. Desative e ative as notificações de novo.' }); return true; }
   return false;
 }
 
