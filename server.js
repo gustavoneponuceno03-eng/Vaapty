@@ -90,10 +90,11 @@ function broadcast(msg) {
   for (const s of streams) { try { s.res.write(data); } catch { streams.delete(s); } }
 }
 setInterval(() => { for (const s of streams) { try { s.res.write(': ping\n\n'); } catch { streams.delete(s); } } }, 25000).unref();
-const pvRoute = require('./pv')({ db, q, DATA, broadcast });
+const pvRoute = require('./pv')({ db, q, DATA, broadcast: m => { broadcast(m); avisaPreVendas(m); } });
 // ---- backup: cópia diária do banco (fica 30 dias) + baixar e restaurar pelo administrador ----
 const BK = process.env.BACKUP_DIR || path.join(DATA, 'backups');
 fs.mkdirSync(BK, { recursive: true });
+let falhaBackup = false;
 function fazerBackup(tag) {
   const nome = `vaapty-${new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 16).replace(/[:T]/g, '-')}${tag ? '-' + tag : ''}.db`, alvo = path.join(BK, nome);
   try { if (fs.existsSync(alvo)) fs.unlinkSync(alvo); db.exec(`VACUUM INTO '${alvo.replace(/'/g, "''")}'`);
@@ -104,8 +105,8 @@ function fazerBackup(tag) {
 }
 setTimeout(() => { // ao ligar: só faz backup se o último tiver mais de 6 horas (evita encher a pasta se o sistema reiniciar várias vezes)
   try { const L = fs.readdirSync(BK).filter(f => /^vaapty-.*\.db$/.test(f)).map(f => fs.statSync(path.join(BK, f)).mtimeMs); if (L.length && Date.now() - Math.max(...L) < 6 * 3600e3) return; } catch { }
-  fazerBackup('inicio'); }, 30e3).unref();
-setInterval(() => fazerBackup(), 24 * 3600e3).unref();
+  falhaBackup = !fazerBackup('inicio'); }, 30e3).unref();
+setInterval(() => { falhaBackup = !fazerBackup(); }, 24 * 3600e3).unref();
 function estadoJson() { const st = {}; for (const c of COLLS) st[c] = []; for (const r of q.docs.all()) if (st[r.coll]) st[r.coll].push(JSON.parse(r.json)); for (const r of q.singles.all()) st[r.k] = JSON.parse(r.json); return st; }
 
 setInterval(() => q.oldSess.run(new Date(Date.now() - 30 * 864e5).toISOString()), 3600e3).unref();
@@ -143,13 +144,14 @@ async function api(req, res, url) {
     const sid = rid(); q.newSess.run(sid, u.id, now(), now()); setSid(req, res, sid, 30 * 86400);
     return send(res, 200, { ok: true, me: u.id });
   }
-  if (p === '/api/logout' && m === 'POST') { const s = cookies(req).vsid; if (s) q.delSess.run(s); setSid(req, res, '', 0); return send(res, 200, { ok: true }); }
+  if (p === '/api/logout' && m === 'POST') { const s = cookies(req).vsid; if (s) { q.delSess.run(s); pq.delSid.run(s); } setSid(req, res, '', 0); return send(res, 200, { ok: true }); }
 
   const W = who(req);
   if (!W) return send(res, 401, { error: 'Faça login.' });
   const me = W.u;
 
   if (p === '/api/me') return send(res, 200, { me: me.id });
+  if (await pushRota(p, m, W, req, res)) return;
   if (await pvRoute(p, m, me, () => readJson(req), send, res)) return;
   if (p === '/api/versao' && m === 'GET') {
     let v = ''; try { v = fs.readFileSync(path.join(__dirname, 'versao.txt'), 'utf8').trim(); } catch { }
@@ -208,7 +210,7 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/sync' && m === 'POST') {
-    const b = await readJson(req), up = b.up || {}, del = b.del || {}, one = b.one || {}, out = { up: {}, del: {}, one: {} };
+    const b = await readJson(req), up = b.up || {}, del = b.del || {}, one = b.one || {}, out = { up: {}, del: {}, one: {} }, pares = [], vNovas = [];
     const deny = msg => { throw Object.assign(new Error(msg), { code: 403 }); };
     db.exec('BEGIN');
     try {
@@ -228,6 +230,7 @@ async function api(req, res, url) {
             if (r.id === me.id) { r.ativo = true; if (old) r.perfil = old.perfil; }
             if (old && old.ativo && !r.ativo) q.delUserSess.run(r.id, '');
           }
+          if (c === 'agenda') pares.push([prev ? JSON.parse(prev.json) : null, r]); else if (c === 'vendas' && !prev) vNovas.push(r);
           q.upDoc.run(c, r.id, JSON.stringify(r), now());
           (out.up[c] = out.up[c] || []).push(r);
         }
@@ -245,6 +248,7 @@ async function api(req, res, url) {
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
     broadcast({ from: req.headers['x-client'] || '', ...out });
+    avisaMudancas(pares, vNovas, me.id);
     return send(res, 200, { ok: true });
   }
 
@@ -261,7 +265,7 @@ async function api(req, res, url) {
       if (me.perfil === 'Gestor' && target.perfil === 'Admin') return send(res, 403, { error: 'Gestor não altera a senha de administradores.' });
     }
     const salt = rid(16); q.upAuth.run(target.id, hashPw(b.senha, salt), salt, now());
-    q.delUserSess.run(target.id, target.id === me.id ? W.sid : '');
+    q.delUserSess.run(target.id, target.id === me.id ? W.sid : ''); pq.delOutros.run(target.id, target.id === me.id ? W.sid : '');
     return send(res, 200, { ok: true });
   }
 
@@ -313,11 +317,166 @@ const MANIFESTO = JSON.stringify({
 const SEM_NET = '<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vaapty</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1220;color:#fff;font:17px/1.5 system-ui,sans-serif;text-align:center"><main style="padding:24px"><h1 style="font-size:24px;margin:0 0 8px">Sem conexão</h1><p style="margin:0 0 20px;color:#a9b4c4">Não consegui falar com o Vaapty. Confira a internet e tente de novo.</p><button onclick="location.reload()" style="min-height:48px;padding:0 28px;border:0;border-radius:12px;background:#f43f5e;color:#fff;font:600 17px system-ui">Tentar de novo</button></main></body></html>';
 const SW = `self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{if(e.request.mode!=='navigate'||new URL(e.request.url).pathname!=='/')return;e.respondWith(fetch(e.request).catch(()=>new Response(${JSON.stringify(SEM_NET)},{headers:{'Content-Type':'text/html; charset=utf-8'}})))});`;
+self.addEventListener('fetch',e=>{if(e.request.mode!=='navigate'||new URL(e.request.url).pathname!=='/')return;e.respondWith(fetch(e.request).catch(()=>new Response(${JSON.stringify(SEM_NET)},{headers:{'Content-Type':'text/html; charset=utf-8'}})))});
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(x){}e.waitUntil(self.registration.showNotification(d.title||'Vaapty',{body:d.body||'',icon:'/icone-192.png',tag:d.tag,renotify:!!d.tag,data:{url:d.url||'/'}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const u=(e.notification.data||{}).url||'/';e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async L=>{const c=L[0];if(c){try{await c.focus()}catch(x){}c.postMessage({abrir:u});return}return self.clients.openWindow(u)}))});`;
 function appCelular(p, res) {
   if (ICONES[p]) { res.writeHead(200, { ...SEC, 'Content-Type': 'image/png', 'Content-Length': ICONES[p].length, 'Cache-Control': 'public, max-age=86400' }); res.end(ICONES[p]); return true; }
   if (p === '/manifest.webmanifest') { res.writeHead(200, { ...SEC, 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(MANIFESTO); return true; }
   if (p === '/sw.js') { res.writeHead(200, { ...SEC, 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' }); res.end(SW); return true; }
+  return false;
+}
+
+// ---------- notificações no celular (Web Push: RFC 8291 + VAPID, sem dependências) ----------
+db.exec(`CREATE TABLE IF NOT EXISTS push_subs(ep TEXT PRIMARY KEY, uid TEXT, p256dh TEXT, auth TEXT, sid TEXT, origem TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS push_prefs(uid TEXT PRIMARY KEY, json TEXT);
+CREATE TABLE IF NOT EXISTS push_feito(k TEXT PRIMARY KEY, ts TEXT);`);
+const pq = {
+  subs: db.prepare('SELECT * FROM push_subs WHERE uid=?'), umSub: db.prepare('SELECT * FROM push_subs WHERE ep=?'),
+  upSub: db.prepare('INSERT INTO push_subs(ep,uid,p256dh,auth,sid,origem,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(ep) DO UPDATE SET uid=excluded.uid,p256dh=excluded.p256dh,auth=excluded.auth,sid=excluded.sid,origem=excluded.origem'),
+  delSub: db.prepare('DELETE FROM push_subs WHERE ep=?'), delMeu: db.prepare('DELETE FROM push_subs WHERE ep=? AND uid=?'), delSid: db.prepare('DELETE FROM push_subs WHERE sid=?'), delOutros: db.prepare('DELETE FROM push_subs WHERE uid=? AND sid<>?'),
+  prefs: db.prepare('SELECT json FROM push_prefs WHERE uid=?'), upPrefs: db.prepare('INSERT INTO push_prefs(uid,json) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET json=excluded.json'),
+  feito: db.prepare('SELECT ts FROM push_feito WHERE k=?'), marca: db.prepare('INSERT OR IGNORE INTO push_feito(k,ts) VALUES(?,?)'), limpa: db.prepare("DELETE FROM push_feito WHERE ts<? AND k<>'inicio'"),
+  coll: db.prepare('SELECT json FROM docs WHERE coll=?'), single: db.prepare('SELECT json FROM singles WHERE k=?'), pv: db.prepare('SELECT json FROM pvcfg WHERE k=?'),
+};
+const VAPID = (() => {
+  const f = path.join(DATA, '.vapid.json');
+  try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); return { pub: j.pub, key: crypto.createPrivateKey({ key: j.jwk, format: 'jwk' }) }; } catch { }
+  const { privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }), jwk = privateKey.export({ format: 'jwk' });
+  const pub = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]).toString('base64url');
+  fs.writeFileSync(f, JSON.stringify({ pub, jwk }), { mode: 0o600 });
+  return { pub, key: privateKey };
+})();
+const PUSH_HOST = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)+notify\.windows\.com)$/; // só os serviços oficiais dos navegadores
+function pushCifra(sub, txt) {
+  const ua = Buffer.from(sub.p256dh, 'base64url'), ec = crypto.createECDH('prime256v1'), as = ec.generateKeys(), salt = crypto.randomBytes(16);
+  const hk = (ikm, s, info, n) => Buffer.from(crypto.hkdfSync('sha256', ikm, s, info, n));
+  const ikm = hk(ec.computeSecret(ua), Buffer.from(sub.auth, 'base64url'), Buffer.concat([Buffer.from('WebPush: info\0'), ua, as]), 32);
+  const c = crypto.createCipheriv('aes-128-gcm', hk(ikm, salt, 'Content-Encoding: aes128gcm\0', 16), hk(ikm, salt, 'Content-Encoding: nonce\0', 12));
+  const rs = Buffer.alloc(4); rs.writeUInt32BE(4096);
+  return Buffer.concat([salt, rs, Buffer.from([as.length]), as, c.update(Buffer.concat([Buffer.from(txt), Buffer.from([2])])), c.final(), c.getAuthTag()]);
+}
+async function pushEnvia(sub, msg) {
+  try {
+    const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'), t = b({ typ: 'JWT', alg: 'ES256' }) + '.' + b({ aud: new URL(sub.ep).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: sub.origem });
+    const jwt = t + '.' + crypto.sign('sha256', Buffer.from(t), { key: VAPID.key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+    const r = await fetch(sub.ep, { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15e3), headers: { Authorization: `vapid t=${jwt}, k=${VAPID.pub}`, 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '14400', Urgency: 'high' }, body: pushCifra(sub, JSON.stringify(msg)) });
+    if (r.status === 404 || r.status === 410) pq.delSub.run(sub.ep); // aparelho desinstalou ou bloqueou
+    else if (!r.ok) console.error('[notificações] recusada pelo serviço do navegador: código', r.status);
+    return r.ok;
+  } catch (e) { console.error('[notificações] não enviada:', e.message); return false; }
+}
+const AVISOS = { // tipo: [nome, explicação, quem pode receber]
+  novo: ['Agendamento novo', 'Quando alguém ou o Pré-vendas agenda uma avaliação', u => podeAvaliar(u)],
+  remarc: ['Agendamento remarcado ou cancelado', 'Dos seus agendamentos; gestores recebem de todos', () => true],
+  lembrete: ['Avaliação em 30 minutos', 'Lembrete antes do horário marcado', u => podeAvaliar(u)],
+  desfecho: ['Agendamento sem desfecho', '1 hora depois do horário e no fim do dia, se ninguém marcou o que aconteceu', () => true],
+  venda: ['Venda registrada', 'Vendedor e carro, sem valores', () => true],
+  prazo: ['Prazo do carro acabando', '3 dias antes de vencer', () => true],
+  resumo: ['Resumo da manhã', 'Às 8h: avaliações do dia, pendências, prazos e contas', isFin],
+  sistema: ['Problema no sistema', 'Falha no Pré-vendas ou no backup', u => u.perfil === 'Admin'],
+};
+const podeAvaliar = u => ['Admin', 'Gestor', 'Avaliador', 'Vendedor'].includes(u.perfil);
+const lista = c => pq.coll.all(c).map(r => JSON.parse(r.json));
+const pessoas = () => lista('users').filter(u => u.ativo && !u.bot);
+const prefsDe = uid => { const r = pq.prefs.get(uid); try { return r ? JSON.parse(r.json) : {}; } catch { return {}; } };
+const primeiro = n => { const x = String(n || '').trim().split(/\s+/)[0]; return x ? x[0].toUpperCase() + x.slice(1).toLowerCase() : 'Cliente'; };
+const carro = v => { const a = String((v && v.marca) || '').trim(), b = String((v && v.modelo) || '').trim(); return (b.toLowerCase().startsWith(a.toLowerCase()) ? b : a + ' ' + b).trim() || 'veículo'; };
+const qtd = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+const brt = () => { const s = new Date(Date.now() - 3 * 3600e3).toISOString(); return { dia: s.slice(0, 10), min: +s.slice(11, 13) * 60 + +s.slice(14, 16) }; };
+const hm = h => { const [a, b] = String(h || '').split(':'); return +a * 60 + (+b || 0); };
+const maisDias = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+const quandoTxt = (d, h) => { const hj = brt().dia; return `${d === hj ? 'hoje' : d === maisDias(hj, 1) ? 'amanhã' : dm(d)} às ${h}`; };
+function aberto(dia) { try { const r = JSON.parse(pq.single.get('cfgAg').json).horario[new Date(dia + 'T12:00:00Z').getUTCDay()]; return r ? [r[0] * 60, r[1] * 60] : null; } catch { return [540, 1080]; } }
+const noHorario = () => { const n = brt(), a = aberto(n.dia); return !!a && n.min >= a[0] - 60 && n.min <= a[1] + 60; };
+// envia para uma lista de pessoas, respeitando perfil e o que cada uma escolheu
+function avisar(tipo, quem, msg, menos) {
+  const vistos = new Set(); let n = 0;
+  for (const u of quem) {
+    if (!u || vistos.has(u.id) || u.id === menos || !u.ativo || u.bot || !AVISOS[tipo][2](u) || prefsDe(u.id)[tipo] === false) continue; vistos.add(u.id);
+    for (const s of pq.subs.all(u.id)) { n++; pushEnvia(s, { url: '/', ...msg }); }
+  }
+  return n;
+}
+const umaVez = k => { if (pq.feito.get(k)) return false; pq.marca.run(k, now()); return true; };
+const linkAg = a => '/?ag=' + encodeURIComponent(a.id) + '#agenda';
+function avisaAgenda(ev, menos) { // ev: [{t:'novo'|'remarc'|'cancel', a}]
+  if (!ev.length || !noHorario()) return;
+  const P = pessoas(), um = id => P.find(u => u.id === id), hj = brt().dia;
+  const novos = ev.filter(e => e.t === 'novo' && e.a.data >= hj), mud = ev.filter(e => e.t !== 'novo' && e.a.data >= hj);
+  if (novos.length > 3) avisar('novo', P, { title: `${novos.length} agendamentos novos`, body: 'Toque para ver a agenda.', url: '/#agenda', tag: 'novos' }, menos);
+  else for (const { a } of novos) avisar('novo', P, { title: 'Agendamento novo', body: `${primeiro(a.prop && a.prop.nome)}, ${carro(a.veic)}, ${quandoTxt(a.data, a.hora)}.`, url: linkAg(a), tag: 'ag-' + a.id }, menos);
+  if (mud.length > 3) avisar('remarc', P.filter(isFin), { title: `${mud.length} agendamentos mudaram`, body: 'Remarcados ou cancelados. Toque para ver a agenda.', url: '/#agenda', tag: 'mudancas' }, menos);
+  else for (const { t, a } of mud) avisar('remarc', [um(a.por), ...P.filter(isFin)], { title: t === 'cancel' ? 'Agendamento cancelado' : 'Agendamento remarcado', body: t === 'cancel' ? `${primeiro(a.prop && a.prop.nome)}, ${carro(a.veic)}, era ${quandoTxt(a.data, a.hora)}.` : `${primeiro(a.prop && a.prop.nome)}, ${carro(a.veic)}, agora ${quandoTxt(a.data, a.hora)}.`, url: linkAg(a), tag: 'ag-' + a.id }, menos);
+}
+function avisaVendas(vs, menos) {
+  const min = maisDias(brt().dia, -2); vs = vs.filter(v => v.data >= min); if (!vs.length || !noHorario()) return;
+  const P = pessoas(), U = lista('users');
+  for (const s of vs.slice(0, 3)) { const v = q.doc.get('veic', String(s.vid)), u = U.find(x => x.id === s.vend); avisar('venda', P, { title: 'Venda registrada! 🎉', body: `${u ? primeiro(u.nome) : 'A loja'} vendeu ${v ? carro(JSON.parse(v.json)) : 'um veículo'}.`, url: '/#vendas', tag: 'venda-' + s.id }, menos); }
+}
+// o que mudou numa gravação vira aviso (pares antes/depois da agenda e vendas novas)
+function avisaMudancas(pares, vendas, menos) {
+  try {
+    const ev = [];
+    for (const [a0, a] of pares) {
+      if (a.retro || a.imp) continue;
+      if (!a0) { if (a.status === 'aguardando') ev.push({ t: a.remarcadoDe ? 'remarc' : 'novo', a }); }
+      else if (a0.status === 'aguardando' && a.status === 'cancelado') ev.push({ t: 'cancel', a });
+      else if (a0.status === 'aguardando' && a.status === 'aguardando' && (a0.data !== a.data || a0.hora !== a.hora)) ev.push({ t: 'remarc', a });
+    }
+    avisaAgenda(ev, menos); avisaVendas(vendas, menos);
+  } catch (e) { console.error('[notificações]', e.message); }
+}
+function avisaPreVendas(m) { // o robô informa o que fez pelo histórico
+  try { const ags = new Map((m.up.agenda || []).map(a => [a.id, a])), T = { lead: 'novo', cancel: 'cancel', remarc: 'remarc' }; avisaAgenda((m.up.hist || []).filter(h => T[h.step] && ags.has(h.aid)).map(h => ({ t: T[h.step], a: ags.get(h.aid) }))); } catch (e) { console.error('[notificações]', e.message); }
+}
+umaVez('inicio');
+const falhas = { ts: '', n: 0 };
+function relogioAvisos() {
+  try {
+    const n = brt(), ab = aberto(n.dia), P = pessoas(), gest = P.filter(isFin), adm = P.filter(u => u.perfil === 'Admin'), acord = n.min >= 420 && n.min <= 1320;
+    const pc = pq.pv.get('cfg'), ps = pq.pv.get('status'), c = pc ? JSON.parse(pc.json) : {}, s = ps ? JSON.parse(ps.json) : {};
+    if (!c.ativo || s.ok !== false) falhas.n = 0; else if (s.ts !== falhas.ts) { falhas.ts = s.ts; falhas.n++; }
+    if (falhas.n >= 3 && acord && umaVez('pv:' + n.dia)) avisar('sistema', adm, { title: 'Pré-vendas parou de funcionar', body: 'O robô não consegue buscar os agendamentos. Veja em Configurações.', url: '/#config', tag: 'sis-pv' });
+    if (falhaBackup && acord && umaVez('bk:' + n.dia)) avisar('sistema', adm, { title: 'O backup falhou', body: 'A cópia de segurança de hoje não foi salva. Veja o servidor.', url: '/#config', tag: 'sis-bk' });
+    if (!ab) return;
+    const ag = lista('agenda').filter(a => a.status === 'aguardando' && a.data <= n.dia), hoje = ag.filter(a => a.data === n.dia && hm(a.hora) >= 0);
+    for (const a of hoje) {
+      const f = hm(a.hora) - n.min, id = `${a.id}:${a.data}:${a.hora}`, nome = primeiro(a.prop && a.prop.nome);
+      if (f <= 30 && f >= 10 && umaVez('lem:' + id)) avisar('lembrete', P, { title: `Avaliação às ${a.hora}`, body: `${nome}, ${carro(a.veic)}. Faltam ${f} minutos.`, url: linkAg(a), tag: 'ag-' + a.id });
+      if (f <= -60 && f >= -180 && n.min <= ab[1] + 60 && umaVez('sd:' + id)) { const d = P.filter(u => u.id === a.por || u.id === a.resp); avisar('desfecho', d.length ? d : P.filter(podeAvaliar), { title: `${nome} veio às ${a.hora}?`, body: `${carro(a.veic)}. Marque o que aconteceu.`, url: linkAg(a), tag: 'ag-' + a.id }); }
+    }
+    if (n.min >= ab[1] - 30 && n.min < ab[1] && umaVez('fim:' + n.dia)) {
+      const L = hoje.filter(a => hm(a.hora) <= n.min - 60);
+      for (const u of P) { const m = isFin(u) ? L : L.filter(a => a.por === u.id || a.resp === u.id); if (m.length) avisar('desfecho', [u], { title: qtd(m.length, 'agendamento sem desfecho', 'agendamentos sem desfecho'), body: 'Marque o que aconteceu antes de fechar a loja.', url: '/?desfecho=1#agenda', tag: 'desfecho' }); }
+    }
+    const ini = maisDias(pq.feito.get('inicio').ts.slice(0, 10), 0), carros = lista('veic').filter(v => (v.status === 'Disponível' || v.status === 'Negociando') && v.entrada && v.prazo).map(v => ({ v, fim: maisDias(v.entrada, +v.prazo) }));
+    if (n.min >= 480 && n.min < 570 && umaVez('res:' + n.dia)) {
+      const m7 = maisDias(n.dia, -7), ab0 = ag.filter(a => a.data < n.dia && a.data >= (ini > m7 ? ini : m7)).length, pz = carros.filter(x => x.fim <= maisDias(n.dia, 3)).length, ct = lista('desp').filter(d => !d.pago && d.venc && d.venc <= n.dia).length;
+      avisar('resumo', gest, { title: `Bom dia! ${hoje.length ? qtd(hoje.length, 'avaliação', 'avaliações') + ' hoje' : 'Nenhuma avaliação marcada hoje'}`, body: [ab0 && qtd(ab0, 'agendamento sem desfecho', 'agendamentos sem desfecho'), pz && qtd(pz, 'carro com prazo no fim', 'carros com prazo no fim'), ct && qtd(ct, 'conta vencida ou vencendo hoje', 'contas vencidas ou vencendo hoje')].filter(Boolean).join(' · ') || 'Nenhuma pendência.', url: '/#dashboard', tag: 'resumo' });
+    }
+    if (n.min >= ab[0] + 30 && n.min < ab[0] + 180) {
+      const L = carros.filter(x => x.fim >= n.dia && x.fim <= maisDias(n.dia, 3) && umaVez(`pz:${x.v.id}:${x.fim}`));
+      for (const u of L.length ? P : []) { const m = isFin(u) ? L : L.filter(x => x.v.negPor === u.id); if (m.length > 2) avisar('prazo', [u], { title: `${m.length} carros com prazo acabando`, body: 'Vencem nos próximos 3 dias. Toque para ver o estoque.', url: '/#estoque', tag: 'prazo' }); else for (const x of m) avisar('prazo', [u], { title: 'Prazo do carro acabando', body: `${carro(x.v)} vence ${x.fim === n.dia ? 'hoje' : 'em ' + dm(x.fim)}.`, url: '/#estoque', tag: 'prazo-' + x.v.id }); }
+    }
+  } catch (e) { console.error('[notificações]', e.message); }
+}
+setInterval(relogioAvisos, 60e3).unref();
+setInterval(() => pq.limpa.run(new Date(Date.now() - 90 * 864e5).toISOString()), 3600e3).unref();
+async function pushRota(p, m, W, req, res) {
+  if (!p.startsWith('/api/push')) return false; const me = W.u;
+  if (p === '/api/push' && m === 'GET') { const pf = prefsDe(me.id); send(res, 200, { pub: VAPID.pub, tipos: Object.entries(AVISOS).filter(([, v]) => v[2](me)).map(([k, v]) => ({ k, nome: v[0], txt: v[1], on: pf[k] !== false })) }); return true; }
+  if (m !== 'POST') return false; const b = await readJson(req);
+  if (p === '/api/push/ligar') {
+    const s = b.sub || {}, k = s.keys || {}; let u; try { u = new URL(s.endpoint); } catch { }
+    if (!u || u.protocol !== 'https:' || u.port || !PUSH_HOST.test(u.hostname) || s.endpoint.length > 1000 || !/^[\w-]{87}=?$/.test(k.p256dh || '') || !/^[\w-]{22}(==)?$/.test(k.auth || '')) { send(res, 400, { error: 'Este navegador não é compatível com as notificações.' }); return true; }
+    pq.upSub.run(s.endpoint, me.id, k.p256dh, k.auth, W.sid, 'https://' + String(req.headers.host || 'vaapty.local').replace(/[^\w.:-]/g, ''), now());
+    send(res, 200, { ok: true }); return true;
+  }
+  if (p === '/api/push/desligar') { pq.delMeu.run(String(b.endpoint || ''), me.id); send(res, 200, { ok: true }); return true; }
+  if (p === '/api/push/escolhas') { const o = {}; for (const k of Object.keys(AVISOS)) if (b[k] === false) o[k] = false; pq.upPrefs.run(me.id, JSON.stringify(o)); send(res, 200, { ok: true }); return true; }
+  if (p === '/api/push/teste') { const s = pq.umSub.get(String(b.endpoint || '')); const ok = !!s && s.uid === me.id && await pushEnvia(s, { title: 'Funcionou!', body: `${primeiro(me.nome)}, os avisos do Vaapty vão chegar assim.`, url: '/', tag: 'teste' }); send(res, ok ? 200 : 502, ok ? { ok: true } : { error: 'O aviso não saiu. Desligue e ligue as notificações de novo.' }); return true; }
   return false;
 }
 
